@@ -755,8 +755,8 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 **Ahmed Othman**
 - GitHub: [@Ahmed1Osman](https://github.com/Ahmed1Osman)
-- LinkedIn: [Your LinkedIn](https://linkedin.com/in/your-profile)
-- Email: your.email@example.com
+- LinkedIn: [LinkedIn](https://www.linkedin.com/in/ahmed-othman-a38805232/)
+- Email: ahmedothman1752@gmail.com
 
 ---
 
