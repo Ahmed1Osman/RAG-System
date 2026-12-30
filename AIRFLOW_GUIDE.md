@@ -205,7 +205,7 @@ def move_processed_files():
 services:
   # Core Services
   postgres:       # Database for Airflow & RAG system
-  redis:          # Cache
+  redis:          # Reserved for caching (not used yet)
   chromadb:       # Vector database
   backend:        # FastAPI application
   frontend:       # Next.js application

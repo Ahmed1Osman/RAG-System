@@ -1,7 +1,7 @@
 """
 RAG Portfolio Backend Application
 
-A production-ready RAG (Retrieval-Augmented Generation) system
+A RAG (Retrieval-Augmented Generation) system
 for personal AI assistant functionality.
 """
 

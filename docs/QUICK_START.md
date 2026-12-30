@@ -2,12 +2,12 @@
 
 ## For Your Managers/Reviewers
 
-This is a **production-ready RAG (Retrieval-Augmented Generation) system** that enables intelligent question-answering over document collections.
+This is a **RAG (Retrieval-Augmented Generation) system** for question-answering over document collections.
 
 ### What It Does
 - Upload PDF documents
 - Ask questions in natural language
-- Get accurate answers with source citations
+- Get answers with source citations
 - Switch between multiple AI models
 - Automated document processing
 
@@ -106,7 +106,7 @@ User → Frontend (Next.js) → Backend (FastAPI) → LLM (OpenRouter)
 
 **Backend**: Python, FastAPI, LangChain
 **Frontend**: Next.js, TypeScript, React
-**Databases**: PostgreSQL, ChromaDB, Redis
+**Databases**: PostgreSQL, ChromaDB (a Redis container is included but not used yet)
 **Orchestration**: Apache Airflow
 **Deployment**: Docker, Docker Compose
 
@@ -114,11 +114,8 @@ User → Frontend (Next.js) → Backend (FastAPI) → LLM (OpenRouter)
 
 ## Key Metrics
 
-- **Performance**: <3s query latency
-- **Accuracy**: >90% (RAGAS metrics)
-- **Scalability**: 100+ concurrent users
-- **Cost**: $0/month (free models)
-- **Uptime**: 99.5%
+- **Cost**: $0/month (free models, run locally)
+- Accuracy, latency, and load have not been benchmarked yet. Answers can be scored with RAGAS from the dashboard.
 
 ---
 
@@ -126,9 +123,7 @@ User → Frontend (Next.js) → Backend (FastAPI) → LLM (OpenRouter)
 
 - **README.md** - Complete project overview
 - **SYSTEM_DOCUMENTATION.md** - Technical deep dive
-- **INTERVIEW_GUIDE.md** - Interview preparation
 - **AIRFLOW_GUIDE.md** - Workflow documentation
-- **CV_DESCRIPTION.md** - Resume descriptions
 
 ---
 

@@ -18,7 +18,7 @@
 
 ### What is This System?
 
-This is an **Intelligent Document Question-Answering System** built using **Retrieval-Augmented Generation (RAG)** technology. It allows users to upload documents (PDFs) and ask questions about them in natural language, receiving accurate, context-aware answers powered by Large Language Models (LLMs).
+This is an **Intelligent Document Question-Answering System** built using **Retrieval-Augmented Generation (RAG)** technology. It allows users to upload documents (PDFs) and ask questions about them in natural language, receiving context-aware answers powered by Large Language Models (LLMs).
 
 ### Core Capabilities
 
@@ -26,7 +26,7 @@ This is an **Intelligent Document Question-Answering System** built using **Retr
 2. **Intelligent Search**: Finds relevant information using vector similarity
 3. **Natural Conversations**: Chat interface with context awareness
 4. **Multi-Model Support**: Switch between different AI models
-5. **Quality Metrics**: Measures answer accuracy and relevance
+5. **Quality Metrics**: Optional RAGAS scoring of answer faithfulness and relevance
 6. **Automated Workflows**: Background processing with Apache Airflow
 
 ### Use Cases
@@ -80,8 +80,8 @@ The system is built using a **microservices architecture** with the following se
         ▼              ▼              ▼
 ┌──────────────┐ ┌──────────────┐ ┌──────────────┐
 │   DATA       │ │   CACHE      │ │   VECTOR     │
-│   LAYER      │ │   LAYER      │ │   STORE      │
-│              │ │              │ │              │
+│   LAYER      │ │   (not used  │ │   STORE      │
+│              │ │    yet)      │ │              │
 │ PostgreSQL   │ │   Redis      │ │  ChromaDB    │
 └──────────────┘ └──────────────┘ └──────────────┘
         │
@@ -101,7 +101,7 @@ The system is built using a **microservices architecture** with the following se
 
 1. **Frontend ↔ Backend**: REST API over HTTP
 2. **Backend ↔ PostgreSQL**: SQLAlchemy ORM
-3. **Backend ↔ Redis**: Redis client (caching)
+3. **Redis**: runs in Docker Compose, but the backend does not use it yet
 4. **Backend ↔ ChromaDB**: HTTP API (vector operations)
 5. **Backend ↔ OpenRouter**: HTTP API (LLM inference)
 6. **Airflow ↔ Backend**: HTTP API (trigger ingestion)
@@ -119,7 +119,7 @@ The system is built using a **microservices architecture** with the following se
   - Pydantic data validation
   - Async/await support
   - Dependency injection
-  - WebSocket support (for streaming)
+  - Streaming responses (server-sent events)
 
 #### **LangChain**
 - **Why**: RAG orchestration framework
@@ -148,12 +148,8 @@ The system is built using a **microservices architecture** with the following se
   - Collection management
 
 #### **Redis**
-- **Why**: Fast in-memory cache
-- **Use Cases**:
-  - Session storage
-  - Query result caching
-  - Rate limiting
-  - Temporary data
+- **Status**: Runs in Docker Compose, but the application does not use it yet
+- **Planned use**: Query result caching
 
 #### **Apache Airflow**
 - **Why**: Workflow orchestration
@@ -396,27 +392,23 @@ export function useChat() {
    ↓
 4. Backend: Receive Request
    ↓
-5. Backend: Check Redis Cache
-   ↓ (cache miss)
-6. Backend: Generate Query Embedding
+5. Backend: Generate Query Embedding
    ↓
-7. Backend: Search ChromaDB
+6. Backend: Search ChromaDB
    ↓
-8. Backend: Retrieve Top-K Documents
+7. Backend: Retrieve Top-K Documents
    ↓
-9. Backend: Build Context
+8. Backend: Build Context
    ↓
-10. Backend: Call OpenRouter API
+9. Backend: Call OpenRouter API
+   ↓
+10. Backend: Stream Response
     ↓
-11. Backend: Stream Response
+11. Backend: Save to PostgreSQL
     ↓
-12. Backend: Save to PostgreSQL
+12. Frontend: Display Streaming Response
     ↓
-13. Backend: Cache in Redis
-    ↓
-14. Frontend: Display Streaming Response
-    ↓
-15. Frontend: Show Sources
+13. Frontend: Show Sources
 ```
 
 ### Document Upload Flow
@@ -518,13 +510,15 @@ export function useChat() {
 
 ### 5. Evaluation Service
 
-**Purpose**: Measures RAG quality with RAGAS
+**Purpose**: Scores individual answers with RAGAS
+
+This is optional. It needs the `ragas` package and an OpenAI or OpenRouter API key. If it can't run, the API returns `"status": "unavailable"` with the reason and no scores.
 
 **Metrics**:
-- **Faithfulness**: Answer accuracy
+- **Faithfulness**: Whether the answer is supported by the retrieved context
 - **Answer Relevancy**: Response relevance
-- **Context Precision**: Retrieval quality
-- **Context Recall**: Information completeness
+- **Context Precision**: Retrieval quality (needs a ground-truth answer)
+- **Context Recall**: Information completeness (needs a ground-truth answer)
 
 **Implementation**:
 ```python
@@ -614,18 +608,7 @@ results = evaluate(
 
 ### 1. Caching Strategy
 
-```python
-# Redis caching for queries
-@cache(ttl=3600)  # 1 hour
-async def query(question: str):
-    # Expensive RAG pipeline
-    pass
-```
-
-**Cache Layers**:
-- **L1**: In-memory (Python dict)
-- **L2**: Redis (shared across instances)
-- **L3**: Database (persistent)
+Not implemented yet. The plan is to cache repeated queries in Redis.
 
 ### 2. Database Indexing
 
@@ -642,8 +625,8 @@ CREATE INDEX idx_documents_created_at ON documents(created_at);
 # SQLAlchemy connection pool
 engine = create_engine(
     DATABASE_URL,
-    pool_size=20,
-    max_overflow=40,
+    pool_size=5,
+    max_overflow=10,
     pool_pre_ping=True
 )
 ```
@@ -757,8 +740,7 @@ curl https://openrouter.ai/api/v1/models \
 1. Reduce `top_k` parameter
 2. Increase `score_threshold`
 3. Check ChromaDB index
-4. Enable Redis caching
-5. Use faster embedding model
+4. Use a faster embedding model
 
 #### **4. Out of Memory**
 
@@ -860,7 +842,7 @@ tar -czf uploads_backup.tar.gz data/uploads/
 
 ## Conclusion
 
-This system demonstrates production-ready ML Engineering skills including:
+This system demonstrates ML engineering skills including:
 
 - ✅ Full-stack development (Python + TypeScript)
 - ✅ Microservices architecture
@@ -868,7 +850,7 @@ This system demonstrates production-ready ML Engineering skills including:
 - ✅ LLM integration
 - ✅ Vector databases
 - ✅ Workflow orchestration
-- ✅ Quality evaluation
+- ✅ Optional RAGAS evaluation
 - ✅ Docker deployment
 - ✅ API design
 - ✅ Modern frontend development

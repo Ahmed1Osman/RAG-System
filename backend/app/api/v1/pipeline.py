@@ -154,7 +154,7 @@ async def list_pipeline_runs(
             )
             for run in runs
         ],
-        total_count=total_count,
+        total_count=total,
     )
 
 

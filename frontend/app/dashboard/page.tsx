@@ -123,7 +123,7 @@ export default function DashboardPage() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">
-                  {evalSummary?.average_faithfulness
+                  {evalSummary?.average_faithfulness != null
                     ? `${(evalSummary.average_faithfulness * 100).toFixed(1)}%`
                     : "N/A"}
                 </div>
@@ -139,7 +139,7 @@ export default function DashboardPage() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">
-                  {evalSummary?.average_answer_relevancy
+                  {evalSummary?.average_answer_relevancy != null
                     ? `${(evalSummary.average_answer_relevancy * 100).toFixed(1)}%`
                     : "N/A"}
                 </div>
@@ -155,7 +155,7 @@ export default function DashboardPage() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">
-                  {evalSummary?.average_context_precision
+                  {evalSummary?.average_context_precision != null
                     ? `${(evalSummary.average_context_precision * 100).toFixed(1)}%`
                     : "N/A"}
                 </div>
@@ -171,7 +171,7 @@ export default function DashboardPage() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">
-                  {evalSummary?.average_context_recall
+                  {evalSummary?.average_context_recall != null
                     ? `${(evalSummary.average_context_recall * 100).toFixed(1)}%`
                     : "N/A"}
                 </div>
@@ -205,12 +205,12 @@ export default function DashboardPage() {
                         </p>
                       </div>
                       <div className="flex gap-2">
-                        {evaluation.metrics.faithfulness && (
+                        {evaluation.metrics.faithfulness != null && (
                           <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">
                             F: {(evaluation.metrics.faithfulness * 100).toFixed(0)}%
                           </span>
                         )}
-                        {evaluation.metrics.answer_relevancy && (
+                        {evaluation.metrics.answer_relevancy != null && (
                           <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">
                             R: {(evaluation.metrics.answer_relevancy * 100).toFixed(0)}%
                           </span>

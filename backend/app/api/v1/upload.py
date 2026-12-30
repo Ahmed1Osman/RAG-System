@@ -11,6 +11,7 @@ import shutil
 from datetime import datetime
 from uuid import uuid4
 
+from app.core.config import settings
 from app.core.logging import get_logger
 from app.schemas.upload import UploadResponse, UploadStatus
 
@@ -19,7 +20,8 @@ logger = get_logger(__name__)
 router = APIRouter(prefix="/upload", tags=["upload"])
 
 # Upload directory configuration
-UPLOAD_DIR = Path("/app/data/uploads")
+UPLOAD_DIR = Path(settings.DATA_DIR) / "uploads"
+PROCESSED_DIR = Path(settings.DATA_DIR) / "processed"
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 
@@ -140,8 +142,8 @@ async def get_upload_status():
     Returns information about pending and processed files.
     """
     
-    upload_dir = Path("/app/data/uploads")
-    processed_dir = Path("/app/data/processed")
+    upload_dir = UPLOAD_DIR
+    processed_dir = PROCESSED_DIR
     
     pending_files = list(upload_dir.glob("*.pdf")) if upload_dir.exists() else []
     processed_files = list(processed_dir.glob("*.pdf")) if processed_dir.exists() else []

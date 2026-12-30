@@ -130,6 +130,10 @@ async def evaluate_response(
             ground_truth=request.ground_truth,
         )
         
+        # Nothing was measured, so there is nothing to store
+        if result.status == "unavailable":
+            return result
+        
         # Store evaluation result
         db_evaluation = models.EvaluationResult(
             id=result.id,
@@ -230,10 +234,10 @@ async def get_evaluation_summary(
         )
     
     # Calculate averages
-    faithfulness_scores = [e.faithfulness for e in evaluations if e.faithfulness]
-    relevancy_scores = [e.answer_relevancy for e in evaluations if e.answer_relevancy]
-    precision_scores = [e.context_precision for e in evaluations if e.context_precision]
-    recall_scores = [e.context_recall for e in evaluations if e.context_recall]
+    faithfulness_scores = [e.faithfulness for e in evaluations if e.faithfulness is not None]
+    relevancy_scores = [e.answer_relevancy for e in evaluations if e.answer_relevancy is not None]
+    precision_scores = [e.context_precision for e in evaluations if e.context_precision is not None]
+    recall_scores = [e.context_recall for e in evaluations if e.context_recall is not None]
     latencies = [e.latency_ms for e in evaluations if e.latency_ms]
     
     return EvaluationSummary(

@@ -127,6 +127,22 @@ class TestMetricsEndpoints:
         data = response.json()
         assert "total_evaluations" in data
     
+    def test_unavailable_evaluation_is_not_stored(self, client: TestClient, monkeypatch):
+        """An evaluation without scores is reported but not saved."""
+        from app.services.evaluation_service import get_evaluation_service
+        
+        monkeypatch.setattr(get_evaluation_service(), "_ragas_available", False)
+        before = client.get("/api/v1/metrics/evaluations").json()
+        
+        response = client.post(
+            "/api/v1/metrics/evaluate",
+            json={"query": "Q", "response": "A", "contexts": ["C"]},
+        )
+        
+        assert response.status_code == 200
+        assert response.json()["status"] == "unavailable"
+        assert client.get("/api/v1/metrics/evaluations").json() == before
+    
     def test_list_evaluations(self, client: TestClient):
         """Test listing evaluations."""
         response = client.get("/api/v1/metrics/evaluations")

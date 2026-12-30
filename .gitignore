@@ -16,8 +16,13 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
-lib64/
+/lib/
+/lib64/
+backend/lib/
+backend/lib64/
+
+# Data created when the backend runs outside Docker
+backend/data/
 parts/
 sdist/
 var/

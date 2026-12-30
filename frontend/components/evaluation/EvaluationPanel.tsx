@@ -7,13 +7,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { API_V1_URL } from "@/lib/constants";
 import { Brain, CheckCircle, AlertCircle, TrendingUp } from "lucide-react";
 
 interface EvaluationMetrics {
-  faithfulness: number;
-  answer_relevancy: number;
-  context_precision: number;
-  context_recall: number;
+  faithfulness: number | null;
+  answer_relevancy: number | null;
+  context_precision: number | null;
+  context_recall: number | null;
 }
 
 interface EvaluationResult {
@@ -21,6 +22,8 @@ interface EvaluationResult {
   query: string;
   response: string;
   metrics: EvaluationMetrics;
+  status: "completed" | "unavailable";
+  error: string | null;
   created_at: string;
 }
 
@@ -40,6 +43,7 @@ export function EvaluationPanel() {
 
     setIsEvaluating(true);
     setError(null);
+    setResult(null);
 
     try {
       const contextList = contexts
@@ -47,7 +51,7 @@ export function EvaluationPanel() {
         .filter(c => c.trim())
         .map(c => c.trim());
 
-      const apiResponse = await fetch("/api/v1/metrics/evaluate", {
+      const apiResponse = await fetch(`${API_V1_URL}/metrics/evaluate`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -63,7 +67,10 @@ export function EvaluationPanel() {
         throw new Error("Evaluation failed");
       }
 
-      const data = await apiResponse.json();
+      const data: EvaluationResult = await apiResponse.json();
+      if (data.status === "unavailable") {
+        throw new Error(data.error ?? "Evaluation is not available");
+      }
       setResult(data);
     } catch (err) {
       setError(err instanceof Error ? err.message : "An error occurred");
@@ -79,7 +86,7 @@ export function EvaluationPanel() {
     color 
   }: { 
     label: string; 
-    value: number; 
+    value: number | null; 
     icon: any; 
     color: string;
   }) => (
@@ -88,9 +95,9 @@ export function EvaluationPanel() {
       <div className="flex-1">
         <div className="flex justify-between items-center mb-1">
           <span className="text-sm font-medium">{label}</span>
-          <span className="text-sm font-bold">{(value * 100).toFixed(1)}%</span>
+          <span className="text-sm font-bold">{value === null ? "N/A" : `${(value * 100).toFixed(1)}%`}</span>
         </div>
-        <Progress value={value * 100} className="h-2" />
+        <Progress value={(value ?? 0) * 100} className="h-2" />
       </div>
     </div>
   );

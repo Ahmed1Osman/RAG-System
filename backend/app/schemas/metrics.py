@@ -3,7 +3,7 @@ Pydantic schemas for metrics and evaluation.
 """
 
 from datetime import datetime
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -45,6 +45,8 @@ class EvaluationResponse(BaseModel):
     query: str
     response: str
     metrics: RAGASMetrics
+    status: Literal["completed", "unavailable"] = "completed"
+    error: Optional[str] = Field(None, description="Why no scores were computed")
     latency_ms: Optional[int] = None
     num_tokens: Optional[int] = None
     created_at: datetime

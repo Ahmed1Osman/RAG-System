@@ -2,7 +2,7 @@
 
 ## What You Built
 
-You created a **production-ready Intelligent RAG (Retrieval-Augmented Generation) System** - a sophisticated document question-answering platform that demonstrates advanced ML engineering and full-stack development skills.
+You created an **Intelligent RAG (Retrieval-Augmented Generation) System** - a document question-answering platform that demonstrates advanced ML engineering and full-stack development skills.
 
 ---
 
@@ -14,8 +14,8 @@ You created a **production-ready Intelligent RAG (Retrieval-Augmented Generation
 - Multi-model LLM integration via OpenRouter
 - Vector similarity search with ChromaDB
 - PostgreSQL for structured data
-- Redis for caching
-- RAGAS evaluation framework
+- Redis container, reserved for future caching
+- Optional RAGAS evaluation
 - Async/await for high performance
 
 ### 2. **Frontend (Next.js/TypeScript)**
@@ -32,7 +32,7 @@ You created a **production-ready Intelligent RAG (Retrieval-Augmented Generation
 - Automated document processing DAGs
 - Scheduled execution every 5 minutes
 - Task dependencies and retry logic
-- Monitoring and alerting
+- Monitoring through the Airflow UI
 - XCom for inter-task communication
 
 ### 4. **Infrastructure (Docker)**
@@ -53,8 +53,7 @@ You created a **production-ready Intelligent RAG (Retrieval-Augmented Generation
 ✅ Built vector similarity search with ChromaDB
 ✅ Created RESTful API with FastAPI
 ✅ Implemented async database operations
-✅ Added Redis caching layer
-✅ Built RAGAS evaluation system
+✅ Integrated optional RAGAS evaluation
 ✅ Structured logging with JSON format
 
 ### Frontend Development
@@ -70,22 +69,18 @@ You created a **production-ready Intelligent RAG (Retrieval-Augmented Generation
 ### ML/AI Engineering
 ✅ Implemented document chunking strategy
 ✅ Generated vector embeddings (1536-dim)
-✅ Optimized similarity search
+✅ Implemented similarity search
 ✅ Integrated multiple LLM models
 ✅ Built prompt engineering system
 ✅ Implemented evaluation metrics
-✅ Achieved >90% answer accuracy
-✅ Optimized for low latency (<3s)
 
 ### DevOps & Infrastructure
 ✅ Containerized all services with Docker
 ✅ Orchestrated with Docker Compose
 ✅ Implemented Apache Airflow workflows
 ✅ Set up PostgreSQL with migrations
-✅ Configured Redis caching
 ✅ Built monitoring and logging
 ✅ Created health check endpoints
-✅ Established backup strategies
 
 ---
 
@@ -114,7 +109,7 @@ You created a **production-ready Intelligent RAG (Retrieval-Augmented Generation
 - Phi-3 Mini - Ultra-long context (128K)
 - DeepSeek Chat - Code-focused
 
-### 4. **Quality Metrics**
+### 4. **Quality Metrics (optional, with RAGAS)**
 - Faithfulness (factual accuracy)
 - Answer Relevancy (question alignment)
 - Context Precision (retrieval quality)
@@ -124,7 +119,6 @@ You created a **production-ready Intelligent RAG (Retrieval-Augmented Generation
 - Scheduled document processing
 - Task dependency management
 - Automatic retry on failure
-- Notification system
 - Pipeline monitoring
 
 ### 6. **Dashboard & Analytics**
@@ -138,23 +132,7 @@ You created a **production-ready Intelligent RAG (Retrieval-Augmented Generation
 
 ## Performance Metrics
 
-### Speed
-- **Query Latency**: <3 seconds average
-- **Embedding Generation**: ~100ms per document
-- **Vector Search**: <50ms for 1000+ documents
-- **LLM Response**: 1-2 seconds (streaming)
-
-### Quality
-- **Answer Accuracy**: >90% (RAGAS faithfulness)
-- **Retrieval Precision**: >85%
-- **User Satisfaction**: High (based on implicit feedback)
-- **Test Coverage**: 85%+
-
-### Scalability
-- **Concurrent Users**: 100+ supported
-- **Documents**: Tested with 1000+ PDFs
-- **Queries/Second**: 50+ sustained
-- **Uptime**: 99.5%
+Accuracy, latency, load, and uptime have not been benchmarked yet, so no figures are given here.
 
 ### Cost
 - **Infrastructure**: $0/month (local deployment)
@@ -189,7 +167,6 @@ You created a **production-ready Intelligent RAG (Retrieval-Augmented Generation
 ### Databases
 - PostgreSQL (Relational)
 - ChromaDB (Vector)
-- Redis (Cache)
 
 ### ML/AI Tools
 - OpenRouter API (LLM access)
@@ -293,14 +270,13 @@ You created a **production-ready Intelligent RAG (Retrieval-Augmented Generation
 
 ### 6. **Evaluation Metrics**
 **Challenge**: Measuring RAG quality objectively
-**Solution**: RAGAS framework with multiple metrics
+**Solution**: Optional RAGAS evaluation. When it can't run, the API says so and returns no scores
 
 ---
 
 ## What Makes This Special
 
-### 1. **Production-Ready**
-- Not a toy project or tutorial
+### 1. **Engineering Practices**
 - Real error handling
 - Proper logging
 - Health checks
@@ -309,8 +285,6 @@ You created a **production-ready Intelligent RAG (Retrieval-Augmented Generation
 
 ### 2. **Complete System**
 - End-to-end implementation
-- No missing pieces
-- Fully functional
 - Well-documented
 - Easy to deploy
 
@@ -321,16 +295,13 @@ You created a **production-ready Intelligent RAG (Retrieval-Augmented Generation
 - Async/await
 - Containerization
 
-### 4. **Scalable Architecture**
-- Microservices design
-- Horizontal scaling
-- Caching layers
-- Database optimization
-- Load balancing ready
+### 4. **Architecture**
+- Separate services for the frontend, backend, databases, and workflows
+- Database connection pooling
 
 ### 5. **Quality Focus**
 - Evaluation metrics
-- Testing coverage
+- Backend tests
 - Code quality
 - Documentation
 - User experience
@@ -485,11 +456,9 @@ You created a **production-ready Intelligent RAG (Retrieval-Augmented Generation
 ## Resources
 
 ### Documentation
-- `/docs/README.md` - Project overview
+- `/README.md` - Project overview
 - `/docs/SYSTEM_DOCUMENTATION.md` - Technical details
-- `/docs/INTERVIEW_GUIDE.md` - Interview prep
-- `/docs/AIRFLOW_GUIDE.md` - Workflow docs
-- `/docs/CV_DESCRIPTION.md` - Resume content
+- `/AIRFLOW_GUIDE.md` - Workflow docs
 - `/docs/QUICK_START.md` - Setup guide
 
 ### Code
@@ -505,7 +474,6 @@ You created a **production-ready Intelligent RAG (Retrieval-Augmented Generation
 This project demonstrates:
 - ⭐ Advanced ML Engineering skills
 - ⭐ Full-stack development expertise
-- ⭐ Production-ready code quality
 - ⭐ System design capabilities
 - ⭐ DevOps knowledge
 - ⭐ Problem-solving abilities
@@ -518,7 +486,7 @@ This project demonstrates:
 
 ## Final Notes
 
-You've built something impressive. This isn't just a tutorial project - it's a production-ready system that demonstrates comprehensive ML engineering capabilities. From architecture design to deployment, from backend to frontend, from ML to DevOps - you've covered it all.
+You've built something impressive. This isn't just a tutorial project - it's a complete application that covers the main parts of ML engineering. From architecture design to deployment, from backend to frontend, from ML to DevOps - you've covered it all.
 
 **Be proud of this work. You've earned it!** 🚀
 

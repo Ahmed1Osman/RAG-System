@@ -155,6 +155,10 @@ def evaluate_responses(**context) -> List[Dict[str, Any]]:
                 ground_truth=result.get("ground_truth"),
             )
             
+            if eval_result.status == "unavailable":
+                print(f"Evaluation unavailable: {eval_result.error}")
+                return None
+            
             return {
                 "query": result["query"],
                 "response": result["response"],

@@ -84,7 +84,7 @@ def create_application() -> FastAPI:
         description="""
         ## RAG Portfolio API
         
-        A production-ready RAG (Retrieval-Augmented Generation) system
+        A RAG (Retrieval-Augmented Generation) system
         that answers questions about professional background using
         document retrieval and language models.
         

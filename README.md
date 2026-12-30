@@ -10,7 +10,7 @@
 [![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
 [![Apache Airflow](https://img.shields.io/badge/Airflow-017CEE?style=for-the-badge&logo=apache-airflow&logoColor=white)](https://airflow.apache.org/)
 
-**A production-ready Retrieval-Augmented Generation (RAG) system with automated document processing, multi-model LLM support, and comprehensive evaluation metrics.**
+**A Retrieval-Augmented Generation (RAG) application with automated document processing, multi-model LLM support, and optional RAGAS evaluation.**
 
 [Features](#-key-features) • [Quick Start](#-quick-start) • [Architecture](#-architecture) • [Documentation](#-documentation) • [Demo](#-demo)
 
@@ -37,16 +37,16 @@
 
 ## 🎯 Overview
 
-This project is an **enterprise-grade RAG (Retrieval-Augmented Generation) system** that enables intelligent question-answering over your documents using state-of-the-art LLMs. Built with production best practices, it features automated document processing pipelines, real-time chat interfaces, and comprehensive quality metrics.
+This project is a **RAG (Retrieval-Augmented Generation) application** that answers questions over your documents and shows the sources behind each answer. It includes an automated document ingestion pipeline, a streaming chat interface, and a dashboard with system metrics.
 
 ### What Makes This Special?
 
 - 🔄 **Automated Workflows**: Apache Airflow orchestrates document ingestion pipelines
 - 🎨 **Beautiful UI**: Modern, responsive chat interface with real-time streaming
 - 🔀 **Multi-Model Support**: Switch between 5+ free LLM models on-the-fly
-- 📊 **Quality Metrics**: RAGAS framework for measuring RAG performance
-- 🐳 **Production Ready**: Fully containerized with Docker Compose
-- 🚀 **Scalable**: Microservices architecture with Redis caching and PostgreSQL
+- 📊 **Quality Metrics**: Optional RAGAS evaluation of individual answers
+- 🐳 **Containerized**: The full stack runs with Docker Compose
+- 🗄️ **Persistent**: Chat history, documents, and evaluations stored in PostgreSQL
 - 📈 **Observable**: Built-in monitoring and evaluation dashboards
 
 ---
@@ -68,7 +68,7 @@ This project is an **enterprise-grade RAG (Retrieval-Augmented Generation) syste
 - ChromaDB for efficient similarity search
 
 ### 📊 **Evaluation & Monitoring**
-- **RAGAS Metrics**: Faithfulness, Answer Relevancy, Context Precision, Context Recall
+- **RAGAS Metrics (optional)**: Faithfulness, Answer Relevancy, Context Precision, Context Recall
 - Real-time system metrics dashboard
 - Pipeline execution tracking
 - Performance analytics and visualizations
@@ -93,11 +93,11 @@ This project is an **enterprise-grade RAG (Retrieval-Augmented Generation) syste
 | **OpenRouter** | Multi-Model LLM Access | API |
 | **ChromaDB** | Vector Database | Latest |
 | **PostgreSQL** | Relational Database | 15 |
-| **Redis** | Caching Layer | 7 |
+| **Redis** | Included in Docker Compose for future caching; not used yet | 7 |
 | **Apache Airflow** | Workflow Orchestration | 2.8.0 |
 | **SQLAlchemy** | ORM | 2.0+ |
 | **Pydantic** | Data Validation | 2.0+ |
-| **RAGAS** | RAG Evaluation | 0.1.7 |
+| **RAGAS** | RAG Evaluation (optional) | 0.1.7 |
 
 ### **Frontend**
 | Technology | Purpose | Version |
@@ -116,7 +116,6 @@ This project is an **enterprise-grade RAG (Retrieval-Augmented Generation) syste
 |------------|---------|
 | **Docker** | Containerization |
 | **Docker Compose** | Multi-Container Orchestration |
-| **Nginx** | Reverse Proxy (Production) |
 
 ---
 
@@ -154,8 +153,8 @@ This project is an **enterprise-grade RAG (Retrieval-Augmented Generation) syste
 │  PostgreSQL  │   │   ChromaDB   │   │    Redis     │
 │  (Port 5432) │   │  (Port 8001) │   │  (Port 6379) │
 │              │   │              │   │              │
-│  - Users     │   │  - Vectors   │   │  - Cache     │
-│  - Sessions  │   │  - Embeddings│   │  - Sessions  │
+│  - Documents │   │  - Vectors   │   │  - Not used  │
+│  - Sessions  │   │  - Embeddings│   │    yet       │
 │  - Metrics   │   │  - Documents │   │              │
 └──────────────┘   └──────────────┘   └──────────────┘
         │
@@ -234,7 +233,7 @@ POSTGRES_USER=raguser
 POSTGRES_PASSWORD=ragpassword
 POSTGRES_DB=ragdb
 
-# Redis Configuration
+# Redis Configuration (not used by the application yet)
 REDIS_HOST=redis
 REDIS_PORT=6379
 
@@ -360,10 +359,11 @@ rag-portfolio/
 │
 ├── 📂 docs/                       # Documentation
 │   ├── 📂 images/                # Screenshots
-│   ├── AIRFLOW_GUIDE.md          # Airflow documentation
-│   ├── SYSTEM_DOCUMENTATION.md   # System overview
-│   └── INTERVIEW_GUIDE.md        # Interview prep
+│   ├── PROJECT_SUMMARY.md        # Project summary
+│   ├── QUICK_START.md            # Short overview and setup
+│   └── SYSTEM_DOCUMENTATION.md   # System overview
 │
+├── AIRFLOW_GUIDE.md               # Airflow documentation
 ├── docker-compose.yml             # Docker orchestration
 ├── .env.example                   # Environment template
 ├── .gitignore                     # Git ignore rules
@@ -439,9 +439,11 @@ Response:
 {
   "total_documents": 5,
   "total_chunks": 150,
-  "total_queries": 42,
-  "avg_latency_ms": 2500,
-  "cache_hit_rate": 0.75
+  "total_embeddings": 150,
+  "total_chat_sessions": 8,
+  "total_messages": 42,
+  "average_response_time_ms": 2500,
+  "vector_store_size_mb": null
 }
 ```
 
@@ -452,8 +454,8 @@ POST /metrics/evaluate
 Content-Type: application/json
 
 {
-  "question": "What is my experience?",
-  "answer": "You have 5 years of experience...",
+  "query": "What is my experience?",
+  "response": "You have 5 years of experience...",
   "contexts": ["Ahmed has 5 years..."],
   "ground_truth": "5 years of experience"  // Optional
 }
@@ -495,7 +497,7 @@ POSTGRES_USER=raguser
 POSTGRES_PASSWORD=ragpassword
 POSTGRES_DB=ragdb
 
-# Redis
+# Redis (not used by the application yet)
 REDIS_HOST=redis
 REDIS_PORT=6379
 REDIS_PASSWORD=
@@ -551,7 +553,11 @@ Available LLM models (via OpenRouter):
 
 ### RAGAS Metrics
 
-The system uses the RAGAS framework to evaluate RAG quality:
+Answers can be scored with the RAGAS framework from the dashboard or `POST /metrics/evaluate`. This needs the `ragas` package (installed by `requirements-minimal.txt`, which the Docker image uses) and an OpenAI or OpenRouter API key. Context Precision and Context Recall also need a `ground_truth` answer.
+
+If evaluation can't run, the API returns `"status": "unavailable"` with the reason and no scores.
+
+No benchmark results are published for this project yet.
 
 #### **Faithfulness** (0-1)
 Measures if the answer is factually consistent with the retrieved context.
@@ -636,10 +642,10 @@ npm run lint
 cd backend
 pytest tests/ -v --cov=app --cov-report=html
 
-# Frontend tests
+# Frontend checks (there are no frontend tests yet)
 cd frontend
-npm run test
-npm run test:coverage
+npm run lint
+npm run type-check
 ```
 
 ### Code Quality
@@ -652,7 +658,6 @@ flake8 app/         # Lint
 mypy app/           # Type check
 
 # Frontend
-npm run format      # Prettier
 npm run lint        # ESLint
 npm run type-check  # TypeScript
 ```
@@ -661,13 +666,13 @@ npm run type-check  # TypeScript
 
 ## 🚢 Deployment
 
-### Docker Production Build
+### Docker Build
 
 ```bash
 # Build all services
 docker compose build
 
-# Start in production mode
+# Start all services
 docker compose up -d
 
 # View logs
@@ -682,12 +687,6 @@ docker compose down
 ```bash
 # Development
 docker compose -f docker-compose.yml -f docker-compose.dev.yml up
-
-# Production
-docker compose -f docker-compose.yml -f docker-compose.prod.yml up
-
-# Testing
-docker compose -f docker-compose.yml -f docker-compose.test.yml up
 ```
 
 ### Scaling
@@ -704,11 +703,11 @@ docker compose up -d --scale airflow-worker=2
 
 ## 📖 Documentation
 
-Comprehensive guides available in `/docs`:
+Guides:
 
-- **[AIRFLOW_GUIDE.md](docs/AIRFLOW_GUIDE.md)** - Complete Airflow workflow documentation
+- **[AIRFLOW_GUIDE.md](AIRFLOW_GUIDE.md)** - Complete Airflow workflow documentation
 - **[SYSTEM_DOCUMENTATION.md](docs/SYSTEM_DOCUMENTATION.md)** - Full system architecture and design
-- **[INTERVIEW_GUIDE.md](docs/INTERVIEW_GUIDE.md)** - Interview preparation and talking points
+- **[QUICK_START.md](docs/QUICK_START.md)** - Short overview and setup
 
 ---
 

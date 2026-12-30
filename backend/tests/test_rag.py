@@ -156,11 +156,12 @@ class TestEvaluationMetrics:
     """Tests for RAGAS evaluation metrics."""
     
     @pytest.mark.asyncio
-    async def test_evaluation_returns_metrics(self):
-        """Test that evaluation returns all RAGAS metrics."""
+    async def test_no_scores_when_ragas_is_missing(self):
+        """Without RAGAS there are no scores, and the response says why."""
         from app.services.evaluation_service import EvaluationService
         
         service = EvaluationService()
+        service._ragas_available = False
         
         result = await service.evaluate_response(
             query="What are the skills?",
@@ -168,8 +169,51 @@ class TestEvaluationMetrics:
             contexts=["Skills: Python, Machine Learning, FastAPI"],
         )
         
-        assert result.metrics is not None
-        assert result.metrics.faithfulness is not None or result.metrics.answer_relevancy is not None
+        assert result.status == "unavailable"
+        assert "not installed" in result.error
+        assert result.metrics.average_score is None
+    
+    @pytest.mark.asyncio
+    async def test_no_scores_when_ragas_fails(self, monkeypatch):
+        """A failed evaluation must not be replaced with made-up scores."""
+        from app.core.config import settings
+        from app.services.evaluation_service import EvaluationService
+        
+        async def fail(*args, **kwargs):
+            raise RuntimeError("boom")
+        
+        service = EvaluationService()
+        service._ragas_available = True
+        monkeypatch.setattr(settings, "OPENROUTER_API_KEY", "test-key")
+        monkeypatch.setattr(service, "_evaluate_with_ragas", fail)
+        
+        result = await service.evaluate_response("Q", "A", ["C"])
+        
+        assert result.status == "unavailable"
+        assert "failed" in result.error
+        assert result.metrics.average_score is None
+    
+    @pytest.mark.asyncio
+    async def test_real_scores_are_returned(self, monkeypatch):
+        """Scores from RAGAS are passed through unchanged."""
+        from app.core.config import settings
+        from app.schemas.metrics import RAGASMetrics
+        from app.services.evaluation_service import EvaluationService
+        
+        async def scores(*args, **kwargs):
+            return RAGASMetrics(faithfulness=0.5, answer_relevancy=0.25)
+        
+        service = EvaluationService()
+        service._ragas_available = True
+        monkeypatch.setattr(settings, "OPENROUTER_API_KEY", "test-key")
+        monkeypatch.setattr(service, "_evaluate_with_ragas", scores)
+        
+        result = await service.evaluate_response("Q", "A", ["C"])
+        
+        assert result.status == "completed"
+        assert result.error is None
+        assert result.metrics.faithfulness == 0.5
+        assert result.metrics.answer_relevancy == 0.25
     
     def test_compute_summary(self):
         """Test computing evaluation summary."""
@@ -210,8 +254,8 @@ class TestEvaluationMetrics:
         summary = service.compute_summary(evaluations)
         
         assert summary.total_evaluations == 2
-        assert summary.average_faithfulness == 0.85
-        assert summary.average_answer_relevancy == 0.875
+        assert summary.average_faithfulness == pytest.approx(0.85)
+        assert summary.average_answer_relevancy == pytest.approx(0.875)
 
 
 class TestQueryProcessing:

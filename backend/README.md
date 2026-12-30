@@ -1,6 +1,6 @@
 # RAG Portfolio Backend
 
-Production-ready FastAPI backend for the RAG (Retrieval-Augmented Generation) Portfolio system.
+FastAPI backend for the RAG (Retrieval-Augmented Generation) Portfolio system.
 
 ## Overview
 
@@ -8,7 +8,7 @@ This backend provides:
 - 📄 PDF document ingestion and processing
 - 🔍 Semantic search with vector embeddings
 - 💬 Context-aware chat responses using RAG
-- 📊 Performance metrics and RAGAS evaluation
+- 📊 Performance metrics and optional RAGAS evaluation
 - 🔄 Automated data pipelines with Airflow
 
 ## Tech Stack
@@ -19,9 +19,9 @@ This backend provides:
 - **Embeddings:** sentence-transformers (all-MiniLM-L6-v2)
 - **Vector Database:** ChromaDB
 - **SQL Database:** PostgreSQL
-- **Cache:** Redis
+- **Redis:** configured for future caching, not used yet
 - **Orchestration:** Apache Airflow
-- **Evaluation:** RAGAS framework
+- **Evaluation:** RAGAS framework (optional; included in `requirements-minimal.txt`)
 
 ## Project Structure
 
@@ -47,7 +47,6 @@ backend/
 
 - Python 3.11+
 - PostgreSQL 15+
-- Redis 7+
 - Ollama (for local LLM) or OpenAI API key
 
 ### Installation
@@ -74,7 +73,7 @@ backend/
    # Edit .env with your settings
    ```
 
-5. **Start PostgreSQL and Redis:**
+5. **Start PostgreSQL:**
    ```bash
    # Using Docker
    docker run -d --name postgres -p 5432:5432 \
@@ -82,8 +81,6 @@ backend/
      -e POSTGRES_PASSWORD=ragpassword \
      -e POSTGRES_DB=ragdb \
      postgres:15
-   
-   docker run -d --name redis -p 6379:6379 redis:7
    ```
 
 6. **Run database migrations:**
@@ -135,7 +132,7 @@ Key environment variables:
 |----------|-------------|---------|
 | `ENVIRONMENT` | Environment mode | `development` |
 | `POSTGRES_SERVER` | PostgreSQL host | `localhost` |
-| `REDIS_HOST` | Redis host | `localhost` |
+| `REDIS_HOST` | Redis host (not used yet) | `localhost` |
 | `OPENAI_API_KEY` | OpenAI API key | - |
 | `USE_LOCAL_LLM` | Use Ollama instead of OpenAI | `true` |
 | `RAG_CHUNK_SIZE` | Text chunk size | `1000` |

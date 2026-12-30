@@ -12,6 +12,8 @@ from unittest.mock import MagicMock, patch
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -20,8 +22,14 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app.core.config import settings
 from app.db.base import Base
-from app.db.session import get_db
+from app.api.deps import get_db
 from app.main import app
+
+
+@compiles(JSONB, "sqlite")
+def compile_jsonb_for_sqlite(element, compiler, **kwargs):
+    """The models use PostgreSQL's JSONB; SQLite stores it as JSON."""
+    return "JSON"
 
 
 # Test database URL (in-memory SQLite for testing)

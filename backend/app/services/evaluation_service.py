@@ -52,7 +52,7 @@ class EvaluationService:
         except ImportError:
             logger.warning(
                 "RAGAS not available. Install with: pip install ragas. "
-                "Evaluation will return mock scores."
+                "Evaluation will report scores as unavailable."
             )
 
     async def evaluate_response(
@@ -74,22 +74,36 @@ class EvaluationService:
         Returns:
             EvaluationResponse: Evaluation results with metrics
         """
-        evaluation_id = uuid4()
+        metrics = RAGASMetrics()
+        error: Optional[str] = None
         
         if self._ragas_available and (settings.OPENAI_API_KEY or settings.OPENROUTER_API_KEY):
-            metrics = await self._evaluate_with_ragas(
-                query, response, contexts, ground_truth
-            )
+            try:
+                metrics = await self._evaluate_with_ragas(
+                    query, response, contexts, ground_truth
+                )
+            except Exception as e:
+                logger.error(f"RAGAS evaluation failed: {e}")
+                error = "RAGAS evaluation failed. See the server logs for details."
+            else:
+                if metrics.average_score is None:
+                    error = "RAGAS did not return any scores."
+        elif not self._ragas_available:
+            error = "RAGAS is not installed."
         else:
-            # Return placeholder metrics if RAGAS not available
-            logger.warning("Using mock evaluation metrics")
-            metrics = self._get_mock_metrics()
+            error = "No OpenAI or OpenRouter API key is configured."
+        
+        # Never invent scores: when evaluation can't run, metrics stay empty.
+        if error:
+            logger.warning(f"Evaluation unavailable: {error}")
         
         return EvaluationResponse(
-            id=evaluation_id,
+            id=uuid4(),
             query=query,
             response=response,
             metrics=metrics,
+            status="unavailable" if error else "completed",
+            error=error,
             created_at=datetime.utcnow(),
         )
 
@@ -106,65 +120,44 @@ class EvaluationService:
         Note: RAGAS requires OpenAI-compatible API for evaluation.
         We use OpenRouter's OpenAI-compatible endpoint.
         """
+        import math
         import os
-        try:
-            from datasets import Dataset
-            
-            # Set OpenAI API to use OpenRouter for RAGAS evaluation
-            if settings.OPENROUTER_API_KEY:
-                os.environ["OPENAI_API_KEY"] = settings.OPENROUTER_API_KEY
-                os.environ["OPENAI_BASE_URL"] = "https://openrouter.ai/api/v1"
-            
-            # Prepare data for RAGAS
-            data = {
-                "question": [query],
-                "answer": [response],
-                "contexts": [contexts],
-            }
-            
-            if ground_truth:
-                data["ground_truth"] = [ground_truth]
-            
-            dataset = Dataset.from_dict(data)
-            
-            # Select metrics based on available data
-            metrics_to_evaluate = [
-                self._faithfulness,
-                self._answer_relevancy,
-                self._context_precision,
-            ]
-            
-            if ground_truth:
-                metrics_to_evaluate.append(self._context_recall)
-            
-            # Run evaluation
-            result = self._evaluate(dataset, metrics=metrics_to_evaluate)
-            
-            return RAGASMetrics(
-                faithfulness=result.get("faithfulness"),
-                answer_relevancy=result.get("answer_relevancy"),
-                context_precision=result.get("context_precision"),
-                context_recall=result.get("context_recall") if ground_truth else None,
-            )
-            
-        except Exception as e:
-            logger.error(f"RAGAS evaluation failed: {e}")
-            return self._get_mock_metrics()
-
-    def _get_mock_metrics(self) -> RAGASMetrics:
-        """
-        Get mock metrics for testing/development.
         
-        Returns:
-            RAGASMetrics: Mock evaluation metrics
-        """
-        import random
+        from datasets import Dataset
+        
+        # Set OpenAI API to use OpenRouter for RAGAS evaluation
+        if settings.OPENROUTER_API_KEY:
+            os.environ["OPENAI_API_KEY"] = settings.OPENROUTER_API_KEY
+            os.environ["OPENAI_BASE_URL"] = "https://openrouter.ai/api/v1"
+        
+        # Prepare data for RAGAS
+        data = {
+            "question": [query],
+            "answer": [response],
+            "contexts": [contexts],
+        }
+        
+        metrics_to_evaluate = [self._faithfulness, self._answer_relevancy]
+        
+        # Context precision and recall both compare against a ground truth
+        if ground_truth:
+            data["ground_truth"] = [ground_truth]
+            metrics_to_evaluate += [self._context_precision, self._context_recall]
+        
+        result = self._evaluate(
+            Dataset.from_dict(data), metrics=metrics_to_evaluate
+        )
+        
+        def score(name: str) -> Optional[float]:
+            # RAGAS reports a metric it could not compute as NaN
+            value = result.get(name)
+            return None if value is None or math.isnan(value) else value
         
         return RAGASMetrics(
-            faithfulness=round(random.uniform(0.7, 0.95), 4),
-            answer_relevancy=round(random.uniform(0.75, 0.98), 4),
-            context_precision=round(random.uniform(0.6, 0.9), 4),
-            context_recall=round(random.uniform(0.65, 0.92), 4),
+            faithfulness=score("faithfulness"),
+            answer_relevancy=score("answer_relevancy"),
+            context_precision=score("context_precision"),
+            context_recall=score("context_recall"),
         )
 
     async def evaluate_batch(
