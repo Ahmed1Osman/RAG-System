@@ -192,3 +192,8 @@ temp/
 .Trashes
 ehthumbs.db
 Thumbs.db
+
+# Local data: never commit uploads or the vector database
+data/uploads/*
+!data/uploads/.gitkeep
+data/chroma/

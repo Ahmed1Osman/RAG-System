@@ -34,7 +34,7 @@ services:
 
       # LLM Config — OpenRouter instead of Ollama
       - USE_LOCAL_LLM=false
-      - OPENROUTER_API_KEY=REMOVED
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:?Set OPENROUTER_API_KEY in .env}
       - OPENROUTER_MODEL=meta-llama/llama-3-8b-instruct
       - OPENROUTER_EMBEDDING_MODEL=openai/text-embedding-3-small
 
