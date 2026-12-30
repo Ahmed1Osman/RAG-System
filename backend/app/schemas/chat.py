@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 
 class SourceDocument(BaseModel):
     """Schema for source document references."""
-    
+
     content: str = Field(..., description="Relevant text excerpt from the document")
     document_id: Optional[str] = Field(None, description="Document identifier")
     document_title: Optional[str] = Field(None, description="Document title")
@@ -22,14 +22,18 @@ class SourceDocument(BaseModel):
 
 class ChatRequest(BaseModel):
     """Schema for chat request."""
-    
+
     message: str = Field(..., min_length=1, max_length=4096, description="User message")
     session_id: Optional[UUID] = Field(None, description="Chat session ID for context")
-    include_sources: bool = Field(True, description="Whether to include source documents")
+    include_sources: bool = Field(
+        True, description="Whether to include source documents"
+    )
     top_k: int = Field(5, ge=1, le=20, description="Number of documents to retrieve")
     temperature: float = Field(0.7, ge=0, le=2, description="LLM temperature")
-    model: Optional[str] = Field(None, description="Override LLM model for this request")
-    
+    model: Optional[str] = Field(
+        None, description="Override LLM model for this request"
+    )
+
     class Config:
         json_schema_extra = {
             "example": {
@@ -44,14 +48,18 @@ class ChatRequest(BaseModel):
 
 class ChatResponse(BaseModel):
     """Schema for chat response."""
-    
+
     message: str = Field(..., description="Assistant response")
     session_id: UUID = Field(..., description="Chat session ID")
     message_id: UUID = Field(..., description="Message ID")
-    sources: List[SourceDocument] = Field(default_factory=list, description="Source documents")
-    metrics: Dict[str, Any] = Field(default_factory=dict, description="Response metrics")
+    sources: List[SourceDocument] = Field(
+        default_factory=list, description="Source documents"
+    )
+    metrics: Dict[str, Any] = Field(
+        default_factory=dict, description="Response metrics"
+    )
     created_at: datetime = Field(default_factory=datetime.utcnow)
-    
+
     class Config:
         json_schema_extra = {
             "example": {
@@ -77,69 +85,71 @@ class ChatResponse(BaseModel):
 
 class MessageBase(BaseModel):
     """Base schema for chat messages."""
-    
+
     role: str = Field(..., description="Message role (user, assistant, system)")
     content: str = Field(..., description="Message content")
 
 
 class MessageCreate(MessageBase):
     """Schema for creating a new message."""
+
     pass
 
 
 class MessageResponse(MessageBase):
     """Schema for message response."""
-    
+
     id: UUID
     session_id: UUID
     sources: Optional[List[SourceDocument]] = None
     metrics: Optional[Dict[str, Any]] = None
     created_at: datetime
-    
+
     class Config:
         from_attributes = True
 
 
 class SessionBase(BaseModel):
     """Base schema for chat sessions."""
-    
+
     title: Optional[str] = Field(None, description="Session title")
 
 
 class SessionCreate(SessionBase):
     """Schema for creating a new session."""
+
     pass
 
 
 class SessionResponse(SessionBase):
     """Schema for session response."""
-    
+
     id: UUID
     is_active: bool
     created_at: datetime
     updated_at: datetime
     message_count: int = Field(0, description="Number of messages in session")
-    
+
     class Config:
         from_attributes = True
 
 
 class SessionWithMessages(SessionResponse):
     """Schema for session with messages."""
-    
+
     messages: List[MessageResponse] = Field(default_factory=list)
 
 
 class ChatHistoryResponse(BaseModel):
     """Schema for chat history response."""
-    
+
     sessions: List[SessionResponse] = Field(default_factory=list)
     total_count: int = Field(0, description="Total number of sessions")
 
 
 class StreamToken(BaseModel):
     """Schema for streaming response tokens."""
-    
+
     token: str = Field(..., description="Generated token")
     is_final: bool = Field(False, description="Whether this is the final token")
     message_id: Optional[UUID] = None

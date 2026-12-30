@@ -19,18 +19,18 @@ logger = get_logger(__name__)
 @dataclass
 class TextChunk:
     """Represents a chunk of text with metadata."""
-    
+
     content: str
     chunk_index: int
     start_char: int
     end_char: int
     metadata: Dict[str, Any]
-    
+
     @property
     def char_count(self) -> int:
         """Get character count of the chunk."""
         return len(self.content)
-    
+
     @property
     def word_count(self) -> int:
         """Get word count of the chunk."""
@@ -40,7 +40,7 @@ class TextChunk:
 class TextSplitter:
     """
     Text splitter for creating document chunks.
-    
+
     Uses LangChain's RecursiveCharacterTextSplitter with
     customizable separators for intelligent splitting.
     """
@@ -54,7 +54,7 @@ class TextSplitter:
     ) -> None:
         """
         Initialize the text splitter.
-        
+
         Args:
             chunk_size: Maximum size of each chunk
             chunk_overlap: Overlap between consecutive chunks
@@ -64,22 +64,22 @@ class TextSplitter:
         self.chunk_size = chunk_size or settings.RAG_CHUNK_SIZE
         self.chunk_overlap = chunk_overlap or settings.RAG_CHUNK_OVERLAP
         self.length_function = length_function or len
-        
+
         # Default separators optimized for documents
         self.separators = separators or [
             "\n\n\n",  # Multiple newlines (section breaks)
-            "\n\n",    # Paragraph breaks
-            "\n",      # Line breaks
-            ". ",      # Sentence ends
-            "؟ ",      # Arabic question mark
-            "! ",      # Exclamation
-            "? ",      # Question mark
-            "; ",      # Semicolon
-            ", ",      # Comma
-            " ",       # Space
-            "",        # Character level
+            "\n\n",  # Paragraph breaks
+            "\n",  # Line breaks
+            ". ",  # Sentence ends
+            "؟ ",  # Arabic question mark
+            "! ",  # Exclamation
+            "? ",  # Question mark
+            "; ",  # Semicolon
+            ", ",  # Comma
+            " ",  # Space
+            "",  # Character level
         ]
-        
+
         self._splitter = RecursiveCharacterTextSplitter(
             chunk_size=self.chunk_size,
             chunk_overlap=self.chunk_overlap,
@@ -87,7 +87,7 @@ class TextSplitter:
             separators=self.separators,
             keep_separator=True,
         )
-        
+
         logger.info(
             f"TextSplitter initialized: chunk_size={self.chunk_size}, "
             f"overlap={self.chunk_overlap}"
@@ -100,32 +100,32 @@ class TextSplitter:
     ) -> List[TextChunk]:
         """
         Split text into chunks with metadata.
-        
+
         Args:
             text: Text to split
             metadata: Base metadata to include in all chunks
-            
+
         Returns:
             List[TextChunk]: List of text chunks
         """
         if not text or not text.strip():
             logger.warning("Empty text provided for splitting")
             return []
-        
+
         # Split text
         chunks_text = self._splitter.split_text(text)
-        
+
         # Create chunk objects with metadata
         chunks = []
         current_pos = 0
-        
+
         for i, chunk_text in enumerate(chunks_text):
             # Find position in original text
             start_pos = text.find(chunk_text, current_pos)
             if start_pos == -1:
                 start_pos = current_pos
             end_pos = start_pos + len(chunk_text)
-            
+
             # Build chunk metadata
             chunk_metadata = {
                 **(metadata or {}),
@@ -134,7 +134,7 @@ class TextSplitter:
                 "start_char": start_pos,
                 "end_char": end_pos,
             }
-            
+
             chunk = TextChunk(
                 content=chunk_text.strip(),
                 chunk_index=i,
@@ -143,10 +143,10 @@ class TextSplitter:
                 metadata=chunk_metadata,
             )
             chunks.append(chunk)
-            
+
             # Update position for next search
             current_pos = start_pos + 1
-        
+
         logger.info(f"Split text into {len(chunks)} chunks")
         return chunks
 
@@ -158,27 +158,27 @@ class TextSplitter:
     ) -> List[TextChunk]:
         """
         Split multiple documents into chunks.
-        
+
         Args:
             documents: List of document dictionaries
             text_key: Key for document text
             metadata_key: Key for document metadata
-            
+
         Returns:
             List[TextChunk]: All chunks from all documents
         """
         all_chunks = []
-        
+
         for doc_idx, doc in enumerate(documents):
             text = doc.get(text_key, "")
             metadata = doc.get(metadata_key, {})
-            
+
             # Add document index to metadata
             metadata["document_index"] = doc_idx
-            
+
             chunks = self.split_text(text, metadata)
             all_chunks.extend(chunks)
-        
+
         logger.info(
             f"Split {len(documents)} documents into {len(all_chunks)} total chunks"
         )
@@ -192,28 +192,28 @@ class TextSplitter:
     ) -> List[TextChunk]:
         """
         Split text from multiple pages, preserving page information.
-        
+
         Args:
             pages: List of page dictionaries
             text_key: Key for page text
             page_key: Key for page number
-            
+
         Returns:
             List[TextChunk]: Chunks with page information
         """
         all_chunks = []
         global_chunk_index = 0
-        
+
         for page in pages:
             text = page.get(text_key, "")
             page_num = page.get(page_key, 0)
-            
+
             if not text.strip():
                 continue
-            
+
             # Split this page
             page_chunks = self._splitter.split_text(text)
-            
+
             for local_idx, chunk_text in enumerate(page_chunks):
                 chunk = TextChunk(
                     content=chunk_text.strip(),
@@ -228,14 +228,14 @@ class TextSplitter:
                 )
                 all_chunks.append(chunk)
                 global_chunk_index += 1
-        
+
         return all_chunks
 
 
 class SemanticTextSplitter(TextSplitter):
     """
     Advanced text splitter that tries to preserve semantic meaning.
-    
+
     Uses natural language boundaries like sentences and paragraphs.
     """
 
@@ -267,7 +267,7 @@ class SemanticTextSplitter(TextSplitter):
             " ",
             "",
         ]
-        
+
         super().__init__(
             chunk_size=chunk_size,
             chunk_overlap=chunk_overlap,
@@ -282,12 +282,12 @@ def get_text_splitter(
 ) -> TextSplitter:
     """
     Get a text splitter instance.
-    
+
     Args:
         chunk_size: Maximum chunk size
         chunk_overlap: Overlap between chunks
         semantic: Whether to use semantic splitting
-        
+
     Returns:
         TextSplitter: Text splitter instance
     """
@@ -309,12 +309,12 @@ def split_text_simple(
 ) -> List[str]:
     """
     Simple function to split text into chunks.
-    
+
     Args:
         text: Text to split
         chunk_size: Maximum chunk size
         chunk_overlap: Overlap between chunks
-        
+
     Returns:
         List[str]: List of text chunks
     """

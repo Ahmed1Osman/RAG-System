@@ -30,10 +30,10 @@ SessionLocal = sessionmaker(
 def get_db() -> Generator[Session, None, None]:
     """
     Get database session dependency.
-    
+
     Yields:
         Session: SQLAlchemy database session
-        
+
     Example:
         @app.get("/items")
         def get_items(db: Session = Depends(get_db)):
@@ -49,11 +49,11 @@ def get_db() -> Generator[Session, None, None]:
 def init_db() -> None:
     """
     Initialize database tables.
-    
+
     Creates all tables defined in the models.
     Should be called on application startup in development.
     """
-    from app.db.base import Base
     from app.db import models  # noqa: F401 - Import models to register them
-    
+    from app.db.base import Base
+
     Base.metadata.create_all(bind=engine)

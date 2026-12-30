@@ -30,7 +30,7 @@ api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
 def get_db() -> Generator[Session, None, None]:
     """
     Database session dependency.
-    
+
     Yields:
         Session: SQLAlchemy database session
     """
@@ -44,10 +44,10 @@ def get_db() -> Generator[Session, None, None]:
 def get_embedding_service(request: Request) -> EmbeddingService:
     """
     Get embedding service from application state.
-    
+
     Args:
         request: FastAPI request object
-        
+
     Returns:
         EmbeddingService: Embedding service instance
     """
@@ -62,10 +62,10 @@ def get_embedding_service(request: Request) -> EmbeddingService:
 def get_rag_service(request: Request) -> RAGService:
     """
     Get RAG service from application state.
-    
+
     Args:
         request: FastAPI request object
-        
+
     Returns:
         RAGService: RAG service instance
     """
@@ -80,24 +80,25 @@ def get_rag_service(request: Request) -> RAGService:
 def get_llm_service(request: Request) -> LLMService:
     """
     Get LLM service.
-    
+
     Args:
         request: FastAPI request object
-        
+
     Returns:
         LLMService: LLM service instance
     """
     if hasattr(request.app.state, "rag_service"):
         return request.app.state.rag_service.llm_service
-    
+
     from app.services.llm_service import get_llm_service as _get_llm
+
     return _get_llm()
 
 
 def get_vector_store_dep() -> VectorStore:
     """
     Get vector store dependency.
-    
+
     Returns:
         VectorStore: ChromaDB vector store instance
     """
@@ -107,7 +108,7 @@ def get_vector_store_dep() -> VectorStore:
 def get_evaluation_service_dep() -> EvaluationService:
     """
     Get evaluation service dependency.
-    
+
     Returns:
         EvaluationService: Evaluation service instance
     """
@@ -119,31 +120,31 @@ async def verify_api_key(
 ) -> Optional[str]:
     """
     Verify API key if provided.
-    
+
     This is an optional authentication dependency.
     If no API key is provided, the request proceeds.
     If an invalid API key is provided, the request is rejected.
-    
+
     Args:
         api_key: API key from header
-        
+
     Returns:
         Optional[str]: Validated API key or None
-        
+
     Raises:
         HTTPException: If API key is invalid
     """
     if api_key is None:
         # No API key provided, allow request (public endpoint)
         return None
-    
+
     if not validate_api_key(api_key):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid API key",
             headers={"WWW-Authenticate": "ApiKey"},
         )
-    
+
     return api_key
 
 
@@ -152,13 +153,13 @@ async def require_api_key(
 ) -> str:
     """
     Require valid API key for protected endpoints.
-    
+
     Args:
         api_key: API key from header
-        
+
     Returns:
         str: Validated API key
-        
+
     Raises:
         HTTPException: If API key is missing or invalid
     """
@@ -168,28 +169,28 @@ async def require_api_key(
             detail="API key required",
             headers={"WWW-Authenticate": "ApiKey"},
         )
-    
+
     if not validate_api_key(api_key):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid API key",
             headers={"WWW-Authenticate": "ApiKey"},
         )
-    
+
     return api_key
 
 
 class RateLimiter:
     """
     Simple rate limiter for API endpoints.
-    
+
     Note: For production, use Redis-based rate limiting.
     """
 
     def __init__(self, requests_per_minute: int = 60) -> None:
         """
         Initialize rate limiter.
-        
+
         Args:
             requests_per_minute: Maximum requests per minute
         """
@@ -199,26 +200,26 @@ class RateLimiter:
     async def __call__(self, request: Request) -> None:
         """
         Check rate limit for request.
-        
+
         Args:
             request: FastAPI request
-            
+
         Raises:
             HTTPException: If rate limit exceeded
         """
         import time
-        
+
         client_ip = request.client.host if request.client else "unknown"
         current_time = time.time()
         minute_key = f"{client_ip}:{int(current_time // 60)}"
-        
+
         if minute_key not in self._requests:
             self._requests[minute_key] = 0
             # Clean old entries
             self._cleanup(current_time)
-        
+
         self._requests[minute_key] += 1
-        
+
         if self._requests[minute_key] > self.requests_per_minute:
             raise HTTPException(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
@@ -229,7 +230,8 @@ class RateLimiter:
         """Remove old rate limit entries."""
         current_minute = int(current_time // 60)
         self._requests = {
-            k: v for k, v in self._requests.items()
+            k: v
+            for k, v in self._requests.items()
             if int(k.split(":")[1]) >= current_minute - 1
         }
 

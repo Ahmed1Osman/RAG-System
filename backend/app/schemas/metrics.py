@@ -11,27 +11,39 @@ from pydantic import BaseModel, Field
 
 class RAGASMetrics(BaseModel):
     """Schema for RAGAS evaluation metrics."""
-    
-    faithfulness: Optional[float] = Field(None, ge=0, le=1, description="Faithfulness score")
-    answer_relevancy: Optional[float] = Field(None, ge=0, le=1, description="Answer relevancy score")
-    context_precision: Optional[float] = Field(None, ge=0, le=1, description="Context precision score")
-    context_recall: Optional[float] = Field(None, ge=0, le=1, description="Context recall score")
-    
+
+    faithfulness: Optional[float] = Field(
+        None, ge=0, le=1, description="Faithfulness score"
+    )
+    answer_relevancy: Optional[float] = Field(
+        None, ge=0, le=1, description="Answer relevancy score"
+    )
+    context_precision: Optional[float] = Field(
+        None, ge=0, le=1, description="Context precision score"
+    )
+    context_recall: Optional[float] = Field(
+        None, ge=0, le=1, description="Context recall score"
+    )
+
     @property
     def average_score(self) -> Optional[float]:
         """Calculate average of all available scores."""
-        scores = [s for s in [
-            self.faithfulness,
-            self.answer_relevancy,
-            self.context_precision,
-            self.context_recall,
-        ] if s is not None]
+        scores = [
+            s
+            for s in [
+                self.faithfulness,
+                self.answer_relevancy,
+                self.context_precision,
+                self.context_recall,
+            ]
+            if s is not None
+        ]
         return sum(scores) / len(scores) if scores else None
 
 
 class EvaluationRequest(BaseModel):
     """Schema for evaluation request."""
-    
+
     query: str = Field(..., description="Query to evaluate")
     response: str = Field(..., description="Generated response")
     contexts: List[str] = Field(..., description="Retrieved contexts")
@@ -40,7 +52,7 @@ class EvaluationRequest(BaseModel):
 
 class EvaluationResponse(BaseModel):
     """Schema for evaluation response."""
-    
+
     id: UUID
     query: str
     response: str
@@ -50,14 +62,14 @@ class EvaluationResponse(BaseModel):
     latency_ms: Optional[int] = None
     num_tokens: Optional[int] = None
     created_at: datetime
-    
+
     class Config:
         from_attributes = True
 
 
 class EvaluationSummary(BaseModel):
     """Schema for evaluation summary across multiple queries."""
-    
+
     total_evaluations: int
     average_faithfulness: Optional[float] = None
     average_answer_relevancy: Optional[float] = None
@@ -70,7 +82,7 @@ class EvaluationSummary(BaseModel):
 
 class SystemMetrics(BaseModel):
     """Schema for system-level metrics."""
-    
+
     total_documents: int = Field(0, description="Total documents in system")
     total_chunks: int = Field(0, description="Total document chunks")
     total_embeddings: int = Field(0, description="Total embeddings in vector store")
@@ -82,7 +94,7 @@ class SystemMetrics(BaseModel):
 
 class PerformanceMetrics(BaseModel):
     """Schema for performance metrics over time."""
-    
+
     timestamp: datetime
     requests_per_minute: float = Field(0)
     average_latency_ms: float = Field(0)
@@ -94,7 +106,7 @@ class PerformanceMetrics(BaseModel):
 
 class MetricsDashboard(BaseModel):
     """Schema for complete metrics dashboard data."""
-    
+
     system_metrics: SystemMetrics
     evaluation_summary: EvaluationSummary
     performance_history: List[PerformanceMetrics] = Field(default_factory=list)
@@ -103,7 +115,7 @@ class MetricsDashboard(BaseModel):
 
 class PipelineRunResponse(BaseModel):
     """Schema for pipeline run response."""
-    
+
     id: UUID
     pipeline_name: str
     status: str
@@ -116,21 +128,21 @@ class PipelineRunResponse(BaseModel):
     error: Optional[str] = None
     metadata: Optional[Dict[str, Any]] = None
     created_at: datetime
-    
+
     class Config:
         from_attributes = True
 
 
 class PipelineRunListResponse(BaseModel):
     """Schema for pipeline run list response."""
-    
+
     runs: List[PipelineRunResponse] = Field(default_factory=list)
     total_count: int = Field(0)
 
 
 class PipelineStatus(BaseModel):
     """Schema for overall pipeline status."""
-    
+
     ingestion: Dict[str, Any] = Field(default_factory=dict)
     embedding: Dict[str, Any] = Field(default_factory=dict)
     evaluation: Dict[str, Any] = Field(default_factory=dict)

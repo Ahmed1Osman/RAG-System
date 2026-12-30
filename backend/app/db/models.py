@@ -8,8 +8,17 @@ from datetime import datetime
 from typing import Optional
 from uuid import uuid4
 
-from sqlalchemy import Boolean, Column, DateTime, Float, ForeignKey, Integer, String, Text
-from sqlalchemy.dialects.postgresql import UUID, JSONB
+from sqlalchemy import (
+    Boolean,
+    Column,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+)
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import relationship
 
 from app.db.base import Base
@@ -18,7 +27,7 @@ from app.db.base import Base
 class Document(Base):
     """
     Document model for storing uploaded PDF documents.
-    
+
     Attributes:
         id: Unique document identifier
         filename: Original filename of the uploaded document
@@ -32,6 +41,7 @@ class Document(Base):
         created_at: Document upload timestamp
         updated_at: Last update timestamp
     """
+
     __tablename__ = "documents"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid4)
@@ -49,13 +59,15 @@ class Document(Base):
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
     # Relationships
-    chunks = relationship("DocumentChunk", back_populates="document", cascade="all, delete-orphan")
+    chunks = relationship(
+        "DocumentChunk", back_populates="document", cascade="all, delete-orphan"
+    )
 
 
 class DocumentChunk(Base):
     """
     Document chunk model for storing text segments.
-    
+
     Attributes:
         id: Unique chunk identifier
         document_id: Reference to parent document
@@ -64,6 +76,7 @@ class DocumentChunk(Base):
         embedding_id: Reference to ChromaDB embedding ID
         doc_metadata: Additional chunk metadata
     """
+
     __tablename__ = "document_chunks"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid4)
@@ -83,7 +96,7 @@ class DocumentChunk(Base):
 class ChatSession(Base):
     """
     Chat session model for grouping conversations.
-    
+
     Attributes:
         id: Unique session identifier
         title: Session title (auto-generated or user-provided)
@@ -91,6 +104,7 @@ class ChatSession(Base):
         created_at: Session creation timestamp
         updated_at: Last activity timestamp
     """
+
     __tablename__ = "chat_sessions"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid4)
@@ -101,13 +115,15 @@ class ChatSession(Base):
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
     # Relationships
-    messages = relationship("ChatMessage", back_populates="session", cascade="all, delete-orphan")
+    messages = relationship(
+        "ChatMessage", back_populates="session", cascade="all, delete-orphan"
+    )
 
 
 class ChatMessage(Base):
     """
     Chat message model for storing conversation history.
-    
+
     Attributes:
         id: Unique message identifier
         session_id: Reference to chat session
@@ -116,10 +132,13 @@ class ChatMessage(Base):
         sources: Retrieved document sources
         metrics: Response metrics (latency, tokens, etc.)
     """
+
     __tablename__ = "chat_messages"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid4)
-    session_id = Column(UUID(as_uuid=True), ForeignKey("chat_sessions.id"), nullable=False)
+    session_id = Column(
+        UUID(as_uuid=True), ForeignKey("chat_sessions.id"), nullable=False
+    )
     role = Column(String(20), nullable=False)  # user, assistant, system
     content = Column(Text, nullable=False)
     sources = Column(JSONB, nullable=True)  # Retrieved document references
@@ -133,7 +152,7 @@ class ChatMessage(Base):
 class EvaluationResult(Base):
     """
     Evaluation result model for storing RAGAS metrics.
-    
+
     Attributes:
         id: Unique evaluation identifier
         query: The query that was evaluated
@@ -144,6 +163,7 @@ class EvaluationResult(Base):
         context_precision: RAGAS context precision score
         context_recall: RAGAS context recall score
     """
+
     __tablename__ = "evaluation_results"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid4)
@@ -151,17 +171,17 @@ class EvaluationResult(Base):
     response = Column(Text, nullable=False)
     contexts = Column(JSONB, nullable=True)
     ground_truth = Column(Text, nullable=True)
-    
+
     # RAGAS Metrics
     faithfulness = Column(Float, nullable=True)
     answer_relevancy = Column(Float, nullable=True)
     context_precision = Column(Float, nullable=True)
     context_recall = Column(Float, nullable=True)
-    
+
     # Additional metrics
     latency_ms = Column(Integer, nullable=True)
     num_tokens = Column(Integer, nullable=True)
-    
+
     created_at = Column(DateTime, default=datetime.utcnow)
     doc_metadata = Column(JSONB, nullable=True)
 
@@ -169,7 +189,7 @@ class EvaluationResult(Base):
 class PipelineRun(Base):
     """
     Pipeline run model for tracking data pipeline executions.
-    
+
     Attributes:
         id: Unique run identifier
         pipeline_name: Name of the pipeline (ingestion, embedding, evaluation)
@@ -179,11 +199,14 @@ class PipelineRun(Base):
         metrics: Pipeline execution metrics
         error: Error message if failed
     """
+
     __tablename__ = "pipeline_runs"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid4)
     pipeline_name = Column(String(100), nullable=False)
-    status = Column(String(20), default="pending")  # pending, running, completed, failed
+    status = Column(
+        String(20), default="pending"
+    )  # pending, running, completed, failed
     started_at = Column(DateTime, nullable=True)
     completed_at = Column(DateTime, nullable=True)
     duration_seconds = Column(Float, nullable=True)

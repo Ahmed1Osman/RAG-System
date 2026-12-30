@@ -35,6 +35,7 @@ class JSONFormatter(logging.Formatter):
             log_data["extra"] = record.extra_data
 
         import json
+
         return json.dumps(log_data)
 
 
@@ -42,10 +43,10 @@ class ColoredFormatter(logging.Formatter):
     """Colored formatter for development console output."""
 
     COLORS = {
-        "DEBUG": "\033[36m",     # Cyan
-        "INFO": "\033[32m",      # Green
-        "WARNING": "\033[33m",   # Yellow
-        "ERROR": "\033[31m",     # Red
+        "DEBUG": "\033[36m",  # Cyan
+        "INFO": "\033[32m",  # Green
+        "WARNING": "\033[33m",  # Yellow
+        "ERROR": "\033[31m",  # Red
         "CRITICAL": "\033[35m",  # Magenta
     }
     RESET = "\033[0m"
@@ -60,7 +61,7 @@ class ColoredFormatter(logging.Formatter):
 def setup_logging() -> None:
     """
     Configure application logging.
-    
+
     Sets up different formatters based on environment:
     - Development: Colored console output
     - Production: JSON formatted output
@@ -94,10 +95,10 @@ def setup_logging() -> None:
 def get_logger(name: str) -> logging.Logger:
     """
     Get a logger instance with the given name.
-    
+
     Args:
         name: Logger name (typically __name__)
-        
+
     Returns:
         logging.Logger: Configured logger instance
     """
@@ -118,11 +119,11 @@ class LoggerAdapter(logging.LoggerAdapter):
 def get_context_logger(name: str, context: Dict[str, Any]) -> LoggerAdapter:
     """
     Get a logger with additional context.
-    
+
     Args:
         name: Logger name
         context: Additional context to include in all log messages
-        
+
     Returns:
         LoggerAdapter: Logger with context
     """

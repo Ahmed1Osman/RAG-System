@@ -39,7 +39,7 @@ Remember: Only use information from the provided context. Do not make up or assu
 class RAGService:
     """
     Main RAG service for retrieval-augmented generation.
-    
+
     Combines:
     - Document retrieval from vector store
     - Context-aware response generation
@@ -55,7 +55,7 @@ class RAGService:
     ) -> None:
         """
         Initialize the RAG service.
-        
+
         Args:
             embedding_service: Service for generating embeddings
             llm_service: Service for LLM interactions
@@ -64,7 +64,7 @@ class RAGService:
         self.embedding_service = embedding_service or get_embedding_service()
         self.llm_service = llm_service or get_llm_service()
         self.vector_store = vector_store or get_vector_store()
-        
+
         logger.info("RAG service initialized")
 
     async def query(
@@ -80,7 +80,7 @@ class RAGService:
     ) -> ChatResponse:
         """
         Process a RAG query and generate a response.
-        
+
         Args:
             question: User's question
             session_id: Chat session ID for context
@@ -89,70 +89,73 @@ class RAGService:
             temperature: LLM temperature
             include_sources: Whether to include source documents
             history: Conversation history
-            
+
         Returns:
             ChatResponse: Generated response with sources and metrics
         """
         start_time = time.time()
         session_id = session_id or uuid4()
         message_id = uuid4()
-        
+
         logger.info(f"Processing query: {question[:100]}...")
-        
+
         try:
             # Step 1: Generate query embedding
             query_embedding = self.embedding_service.embed_text(question)
-            
+
             # Step 2: Retrieve relevant documents
             retrieved_docs = self.vector_store.query_with_scores(
                 query_embedding=query_embedding,
                 n_results=top_k,
                 score_threshold=score_threshold,
             )
-            
+
             # Step 3: Build context from retrieved documents
             context, sources = self._build_context(retrieved_docs, include_sources)
-            
+
             if not context:
                 logger.warning("No relevant documents found for query")
                 context = "No relevant documents found. Please provide more context or rephrase your question."
-            
+
             # Step 4: Generate response
             system_prompt = RAG_SYSTEM_PROMPT.format(context=context)
-            
+
             # Use model override if provided
             llm_to_use = self.llm_service
             model_name = self.llm_service.model_name
-            
+
             if model:
                 from app.services.llm_service import LLMService
+
                 llm_to_use = LLMService(
                     use_local=False,
                     model_name=model,
                     temperature=temperature,
                 )
                 model_name = model
-            
+
             response_text = await llm_to_use.generate(
                 prompt=question,
                 system_prompt=system_prompt,
                 history=history,
                 temperature=temperature,
             )
-            
+
             # Calculate metrics
             end_time = time.time()
             latency_ms = int((end_time - start_time) * 1000)
-            
+
             metrics = {
                 "latency_ms": latency_ms,
                 "documents_retrieved": len(retrieved_docs),
                 "context_length": len(context),
                 "model": model_name,
             }
-            
-            logger.info(f"Query processed in {latency_ms}ms, retrieved {len(retrieved_docs)} docs")
-            
+
+            logger.info(
+                f"Query processed in {latency_ms}ms, retrieved {len(retrieved_docs)} docs"
+            )
+
             return ChatResponse(
                 message=response_text,
                 session_id=session_id,
@@ -160,7 +163,7 @@ class RAGService:
                 sources=sources if include_sources else [],
                 metrics=metrics,
             )
-            
+
         except Exception as e:
             logger.error(f"Error processing RAG query: {e}")
             raise
@@ -176,7 +179,7 @@ class RAGService:
     ) -> AsyncGenerator[Tuple[str, Optional[List[SourceDocument]]], None]:
         """
         Process a RAG query with streaming response.
-        
+
         Args:
             question: User's question
             session_id: Chat session ID
@@ -184,32 +187,32 @@ class RAGService:
             score_threshold: Minimum similarity score
             temperature: LLM temperature
             history: Conversation history
-            
+
         Yields:
             Tuple of (token, sources) - sources only on first yield
         """
         logger.info(f"Processing streaming query: {question[:100]}...")
-        
+
         try:
             # Generate query embedding
             query_embedding = self.embedding_service.embed_text(question)
-            
+
             # Retrieve relevant documents
             retrieved_docs = self.vector_store.query_with_scores(
                 query_embedding=query_embedding,
                 n_results=top_k,
                 score_threshold=score_threshold,
             )
-            
+
             # Build context
             context, sources = self._build_context(retrieved_docs, include_sources=True)
-            
+
             if not context:
                 context = "No relevant documents found."
-            
+
             # Generate streaming response
             system_prompt = RAG_SYSTEM_PROMPT.format(context=context)
-            
+
             first_token = True
             async for token in self.llm_service.generate_stream(
                 prompt=question,
@@ -222,7 +225,7 @@ class RAGService:
                     first_token = False
                 else:
                     yield (token, None)
-                    
+
         except Exception as e:
             logger.error(f"Error in streaming query: {e}")
             raise
@@ -234,24 +237,24 @@ class RAGService:
     ) -> Tuple[str, List[SourceDocument]]:
         """
         Build context string and source documents from retrieved documents.
-        
+
         Args:
             retrieved_docs: List of (content, score, metadata) tuples
             include_sources: Whether to build source documents
-            
+
         Returns:
             Tuple of (context_string, source_documents)
         """
         if not retrieved_docs:
             return "", []
-        
+
         context_parts = []
         sources = []
-        
+
         for i, (content, score, metadata) in enumerate(retrieved_docs, 1):
             # Build context part
             context_parts.append(f"[Document {i}]:\n{content}")
-            
+
             # Build source document
             if include_sources:
                 source = SourceDocument(
@@ -263,7 +266,7 @@ class RAGService:
                     metadata=metadata,
                 )
                 sources.append(source)
-        
+
         context = "\n\n".join(context_parts)
         return context, sources
 
@@ -275,20 +278,20 @@ class RAGService:
     ) -> List[str]:
         """
         Add documents to the vector store.
-        
+
         Args:
             documents: List of document texts
             metadatas: Optional metadata for each document
             ids: Optional IDs for each document
-            
+
         Returns:
             List[str]: Document IDs
         """
         logger.info(f"Adding {len(documents)} documents to vector store")
-        
+
         # Generate embeddings
         embeddings = self.embedding_service.embed_texts(documents)
-        
+
         # Add to vector store
         doc_ids = self.vector_store.add_documents(
             documents=documents,
@@ -296,7 +299,7 @@ class RAGService:
             metadatas=metadatas,
             ids=ids,
         )
-        
+
         return doc_ids
 
     async def delete_documents(
@@ -306,7 +309,7 @@ class RAGService:
     ) -> None:
         """
         Delete documents from the vector store.
-        
+
         Args:
             ids: Document IDs to delete
             where: Filter conditions
@@ -317,7 +320,7 @@ class RAGService:
     def get_stats(self) -> Dict[str, Any]:
         """
         Get statistics about the RAG service.
-        
+
         Returns:
             dict: Service statistics
         """
@@ -343,7 +346,7 @@ _rag_service: Optional[RAGService] = None
 def get_rag_service() -> RAGService:
     """
     Get the global RAG service instance.
-    
+
     Returns:
         RAGService: Singleton RAG service
     """

@@ -18,7 +18,7 @@ logger = get_logger(__name__)
 class LLMService:
     """
     Service for interacting with language models.
-    
+
     Supports:
     - OpenRouter models via API
     - Local Ollama models
@@ -35,7 +35,7 @@ class LLMService:
     ) -> None:
         """
         Initialize the LLM service.
-        
+
         Args:
             use_local: Whether to use local Ollama instead of OpenAI
             model_name: Model name to use
@@ -45,7 +45,7 @@ class LLMService:
         self.use_local = use_local if use_local is not None else settings.USE_LOCAL_LLM
         self.temperature = temperature or settings.LLM_TEMPERATURE
         self.max_tokens = max_tokens or settings.LLM_MAX_TOKENS
-        
+
         if self.use_local:
             self.model_name = model_name or settings.OLLAMA_MODEL
             self.base_url = settings.OLLAMA_BASE_URL
@@ -68,14 +68,14 @@ class LLMService:
     ) -> str:
         """
         Generate a response from the LLM.
-        
+
         Args:
             prompt: User prompt
             system_prompt: System prompt for context
             history: Conversation history
             temperature: Override temperature
             max_tokens: Override max tokens
-            
+
         Returns:
             str: Generated response
         """
@@ -98,14 +98,14 @@ class LLMService:
     ) -> AsyncGenerator[str, None]:
         """
         Generate a streaming response from the LLM.
-        
+
         Args:
             prompt: User prompt
             system_prompt: System prompt for context
             history: Conversation history
             temperature: Override temperature
             max_tokens: Override max tokens
-            
+
         Yields:
             str: Generated tokens
         """
@@ -130,7 +130,7 @@ class LLMService:
     ) -> str:
         """Generate response using OpenRouter API."""
         messages = self._build_messages(prompt, system_prompt, history)
-        
+
         try:
             async with httpx.AsyncClient() as client:
                 response = await client.post(
@@ -148,10 +148,10 @@ class LLMService:
                     timeout=120.0,
                 )
                 response.raise_for_status()
-                
+
                 data = response.json()
                 return data["choices"][0]["message"]["content"] or ""
-                
+
         except Exception as e:
             logger.error(f"OpenRouter API error: {e}")
             raise
@@ -166,7 +166,7 @@ class LLMService:
     ) -> AsyncGenerator[str, None]:
         """Stream response using OpenRouter API."""
         messages = self._build_messages(prompt, system_prompt, history)
-        
+
         try:
             async with httpx.AsyncClient() as client:
                 async with client.stream(
@@ -186,26 +186,27 @@ class LLMService:
                     timeout=120.0,
                 ) as response:
                     response.raise_for_status()
-                    
+
                     import json
+
                     async for line in response.aiter_lines():
                         if line:
                             try:
                                 # Remove "data: " prefix for SSE
                                 if line.startswith("data: "):
                                     line = line[6:]
-                                
+
                                 # Skip [DONE] message
                                 if line == "[DONE]":
                                     break
-                                    
+
                                 data = json.loads(line)
                                 content = data["choices"][0]["delta"].get("content", "")
                                 if content:
                                     yield content
                             except (json.JSONDecodeError, KeyError, IndexError):
                                 continue
-                                
+
         except Exception as e:
             logger.error(f"OpenRouter streaming error: {e}")
             raise
@@ -220,7 +221,7 @@ class LLMService:
     ) -> str:
         """Generate response using Ollama API."""
         messages = self._build_messages(prompt, system_prompt, history)
-        
+
         try:
             async with httpx.AsyncClient() as client:
                 response = await client.post(
@@ -237,10 +238,10 @@ class LLMService:
                     timeout=120.0,
                 )
                 response.raise_for_status()
-                
+
                 data = response.json()
                 return data.get("message", {}).get("content", "")
-                
+
         except httpx.HTTPError as e:
             logger.error(f"Ollama API error: {e}")
             raise
@@ -258,7 +259,7 @@ class LLMService:
     ) -> AsyncGenerator[str, None]:
         """Stream response using Ollama API."""
         messages = self._build_messages(prompt, system_prompt, history)
-        
+
         try:
             async with httpx.AsyncClient() as client:
                 async with client.stream(
@@ -276,8 +277,9 @@ class LLMService:
                     timeout=120.0,
                 ) as response:
                     response.raise_for_status()
-                    
+
                     import json
+
                     async for line in response.aiter_lines():
                         if line:
                             try:
@@ -287,7 +289,7 @@ class LLMService:
                                     yield content
                             except json.JSONDecodeError:
                                 continue
-                                
+
         except httpx.HTTPError as e:
             logger.error(f"Ollama streaming error: {e}")
             raise
@@ -300,24 +302,24 @@ class LLMService:
     ) -> List[Dict[str, str]]:
         """Build message list for chat completion."""
         messages = []
-        
+
         # Add system prompt
         if system_prompt:
             messages.append({"role": "system", "content": system_prompt})
-        
+
         # Add history
         if history:
             messages.extend(history)
-        
+
         # Add current prompt
         messages.append({"role": "user", "content": prompt})
-        
+
         return messages
 
     async def check_health(self) -> Dict[str, Any]:
         """
         Check if the LLM service is healthy.
-        
+
         Returns:
             dict: Health status
         """
@@ -329,7 +331,11 @@ class LLMService:
                         timeout=10.0,
                     )
                     response.raise_for_status()
-                    return {"status": "healthy", "provider": "ollama", "model": self.model_name}
+                    return {
+                        "status": "healthy",
+                        "provider": "ollama",
+                        "model": self.model_name,
+                    }
             else:
                 # Simple check for OpenRouter
                 async with httpx.AsyncClient() as client:
@@ -339,7 +345,11 @@ class LLMService:
                         timeout=10.0,
                     )
                     response.raise_for_status()
-                    return {"status": "healthy", "provider": "openrouter", "model": self.model_name}
+                    return {
+                        "status": "healthy",
+                        "provider": "openrouter",
+                        "model": self.model_name,
+                    }
         except Exception as e:
             return {"status": "unhealthy", "error": str(e)}
 
@@ -351,7 +361,7 @@ _llm_service: Optional[LLMService] = None
 def get_llm_service() -> LLMService:
     """
     Get the global LLM service instance.
-    
+
     Returns:
         LLMService: Singleton LLM service
     """

@@ -26,7 +26,7 @@ logger = get_logger(__name__)
 async def lifespan(app: FastAPI) -> AsyncGenerator:
     """
     Application lifespan handler for startup and shutdown events.
-    
+
     Initializes connections and services on startup,
     and cleans up resources on shutdown.
     """
@@ -34,34 +34,34 @@ async def lifespan(app: FastAPI) -> AsyncGenerator:
     logger.info("Starting RAG Portfolio API...")
     logger.info(f"Environment: {settings.ENVIRONMENT}")
     logger.info(f"Debug mode: {settings.DEBUG}")
-    
+
     # Initialize services
     try:
         # Import services here to avoid circular imports
         from app.services.embedding_service import EmbeddingService
         from app.services.rag_service import RAGService
-        
+
         # Initialize embedding service (loads model)
         logger.info("Initializing embedding service...")
         embedding_service = EmbeddingService()
         app.state.embedding_service = embedding_service
-        
+
         # Initialize RAG service
         logger.info("Initializing RAG service...")
         rag_service = RAGService(embedding_service=embedding_service)
         app.state.rag_service = rag_service
-        
+
         logger.info("All services initialized successfully")
-        
+
     except Exception as e:
         logger.error(f"Failed to initialize services: {e}")
         raise
-    
+
     yield
-    
+
     # Shutdown
     logger.info("Shutting down RAG Portfolio API...")
-    
+
     # Cleanup resources
     try:
         if hasattr(app.state, "rag_service"):
@@ -74,7 +74,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator:
 def create_application() -> FastAPI:
     """
     Create and configure the FastAPI application.
-    
+
     Returns:
         FastAPI: Configured application instance
     """
@@ -106,7 +106,7 @@ def create_application() -> FastAPI:
         redoc_url="/redoc",
         lifespan=lifespan,
     )
-    
+
     # CORS middleware
     app.add_middleware(
         CORSMiddleware,
@@ -115,13 +115,13 @@ def create_application() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
-    
+
     # Include API router
     app.include_router(api_router, prefix=settings.API_V1_PREFIX)
-    
+
     # Prometheus metrics instrumentation
     Instrumentator().instrument(app).expose(app, endpoint="/metrics")
-    
+
     return app
 
 
@@ -145,7 +145,7 @@ async def root() -> dict:
 async def health_check() -> dict:
     """
     Health check endpoint.
-    
+
     Returns:
         dict: Health status of the application
     """
@@ -160,9 +160,9 @@ async def health_check() -> dict:
 async def readiness_check(request: Request) -> dict:
     """
     Readiness check endpoint.
-    
+
     Verifies all services are ready to handle requests.
-    
+
     Returns:
         dict: Readiness status with service details
     """
@@ -170,9 +170,9 @@ async def readiness_check(request: Request) -> dict:
         "embedding_service": hasattr(request.app.state, "embedding_service"),
         "rag_service": hasattr(request.app.state, "rag_service"),
     }
-    
+
     all_ready = all(services_status.values())
-    
+
     return {
         "ready": all_ready,
         "services": services_status,
@@ -183,16 +183,16 @@ async def readiness_check(request: Request) -> dict:
 async def global_exception_handler(request: Request, exc: Exception) -> JSONResponse:
     """
     Global exception handler for unhandled errors.
-    
+
     Args:
         request: FastAPI request
         exc: Exception that was raised
-        
+
     Returns:
         JSONResponse: Error response
     """
     logger.error(f"Unhandled exception: {exc}", exc_info=True)
-    
+
     return JSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         content={
@@ -204,7 +204,7 @@ async def global_exception_handler(request: Request, exc: Exception) -> JSONResp
 
 if __name__ == "__main__":
     import uvicorn
-    
+
     uvicorn.run(
         "app.main:app",
         host=settings.BACKEND_HOST,

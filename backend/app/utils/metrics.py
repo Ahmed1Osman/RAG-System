@@ -18,15 +18,15 @@ logger = get_logger(__name__)
 @dataclass
 class TimingMetrics:
     """Container for timing-related metrics."""
-    
+
     start_time: float = field(default_factory=time.time)
     end_time: Optional[float] = None
-    
+
     def stop(self) -> float:
         """Stop timing and return elapsed milliseconds."""
         self.end_time = time.time()
         return self.elapsed_ms
-    
+
     @property
     def elapsed_ms(self) -> float:
         """Get elapsed time in milliseconds."""
@@ -37,24 +37,24 @@ class TimingMetrics:
 @dataclass
 class PerformanceStats:
     """Aggregated performance statistics."""
-    
+
     count: int = 0
     total_time_ms: float = 0
-    min_time_ms: float = float('inf')
+    min_time_ms: float = float("inf")
     max_time_ms: float = 0
-    
+
     def add(self, time_ms: float) -> None:
         """Add a timing sample."""
         self.count += 1
         self.total_time_ms += time_ms
         self.min_time_ms = min(self.min_time_ms, time_ms)
         self.max_time_ms = max(self.max_time_ms, time_ms)
-    
+
     @property
     def average_ms(self) -> float:
         """Get average time in milliseconds."""
         return self.total_time_ms / self.count if self.count > 0 else 0
-    
+
     def to_dict(self) -> Dict[str, Any]:
         """Convert to dictionary."""
         return {
@@ -69,7 +69,7 @@ class PerformanceStats:
 class MetricsCollector:
     """
     Collector for tracking various metrics.
-    
+
     Tracks:
     - Request latencies
     - Error rates
@@ -90,7 +90,7 @@ class MetricsCollector:
     def record_request(self, latency_ms: float, success: bool = True) -> None:
         """
         Record a request metric.
-        
+
         Args:
             latency_ms: Request latency in milliseconds
             success: Whether request was successful
@@ -120,16 +120,16 @@ class MetricsCollector:
     def get_percentile(self, percentile: float) -> float:
         """
         Get latency percentile.
-        
+
         Args:
             percentile: Percentile to calculate (0-100)
-            
+
         Returns:
             float: Latency at given percentile
         """
         if not self._request_times:
             return 0
-        
+
         sorted_times = sorted(self._request_times)
         index = int(len(sorted_times) * percentile / 100)
         return sorted_times[min(index, len(sorted_times) - 1)]
@@ -143,7 +143,7 @@ class MetricsCollector:
     def get_summary(self) -> Dict[str, Any]:
         """
         Get summary of all metrics.
-        
+
         Returns:
             dict: Metrics summary
         """
@@ -179,11 +179,11 @@ class MetricsCollector:
 def calculate_token_count(text: str, model: str = "gpt-4") -> int:
     """
     Estimate token count for text.
-    
+
     Args:
         text: Input text
         model: Model name for tokenization
-        
+
     Returns:
         int: Estimated token count
     """
@@ -191,6 +191,7 @@ def calculate_token_count(text: str, model: str = "gpt-4") -> int:
     # This is a rough estimate; for accurate counts use tiktoken
     try:
         import tiktoken
+
         encoding = tiktoken.encoding_for_model(model)
         return len(encoding.encode(text))
     except ImportError:
@@ -201,11 +202,11 @@ def calculate_token_count(text: str, model: str = "gpt-4") -> int:
 def compute_similarity_score(score: float, scale: str = "cosine") -> float:
     """
     Normalize similarity score to 0-1 range.
-    
+
     Args:
         score: Raw similarity score
         scale: Type of similarity metric
-        
+
     Returns:
         float: Normalized score (0-1)
     """
@@ -225,26 +226,30 @@ def compute_retrieval_metrics(
 ) -> Dict[str, float]:
     """
     Compute retrieval metrics (precision, recall, F1).
-    
+
     Args:
         retrieved_ids: IDs of retrieved documents
         relevant_ids: IDs of relevant documents (ground truth)
-        
+
     Returns:
         dict: Retrieval metrics
     """
     if not retrieved_ids or not relevant_ids:
         return {"precision": 0, "recall": 0, "f1": 0}
-    
+
     retrieved_set = set(retrieved_ids)
     relevant_set = set(relevant_ids)
-    
+
     true_positives = len(retrieved_set & relevant_set)
-    
+
     precision = true_positives / len(retrieved_ids) if retrieved_ids else 0
     recall = true_positives / len(relevant_ids) if relevant_ids else 0
-    f1 = (2 * precision * recall / (precision + recall)) if (precision + recall) > 0 else 0
-    
+    f1 = (
+        (2 * precision * recall / (precision + recall))
+        if (precision + recall) > 0
+        else 0
+    )
+
     return {
         "precision": round(precision, 4),
         "recall": round(recall, 4),
@@ -262,7 +267,7 @@ _metrics_collector: Optional[MetricsCollector] = None
 def get_metrics_collector() -> MetricsCollector:
     """
     Get global metrics collector instance.
-    
+
     Returns:
         MetricsCollector: Singleton metrics collector
     """

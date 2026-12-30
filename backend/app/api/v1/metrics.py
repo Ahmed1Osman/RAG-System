@@ -13,7 +13,12 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_db, get_evaluation_service_dep, get_rag_service, get_vector_store_dep
+from app.api.deps import (
+    get_db,
+    get_evaluation_service_dep,
+    get_rag_service,
+    get_vector_store_dep,
+)
 from app.core.logging import get_logger
 from app.db import models
 from app.db.vector_store import VectorStore
@@ -40,32 +45,32 @@ async def get_system_metrics(
 ) -> SystemMetrics:
     """
     Get system-level metrics.
-    
+
     Returns counts and statistics about documents, chunks,
     chat sessions, and vector store.
-    
+
     Args:
         db: Database session
         vector_store: Vector store
-        
+
     Returns:
         SystemMetrics: System statistics
     """
     # Count documents
     total_documents = db.query(models.Document).count()
-    
+
     # Count chunks
     total_chunks = db.query(models.DocumentChunk).count()
-    
+
     # Count embeddings in vector store
     total_embeddings = vector_store.count()
-    
+
     # Count chat sessions
     total_sessions = db.query(models.ChatSession).count()
-    
+
     # Count messages
     total_messages = db.query(models.ChatMessage).count()
-    
+
     # Calculate average response time from recent messages
     recent_messages = (
         db.query(models.ChatMessage)
@@ -75,18 +80,17 @@ async def get_system_metrics(
         .limit(100)
         .all()
     )
-    
+
     response_times = [
         msg.metrics.get("latency_ms", 0)
         for msg in recent_messages
         if msg.metrics and "latency_ms" in msg.metrics
     ]
-    
+
     avg_response_time = (
-        sum(response_times) / len(response_times)
-        if response_times else None
+        sum(response_times) / len(response_times) if response_times else None
     )
-    
+
     return SystemMetrics(
         total_documents=total_documents,
         total_chunks=total_chunks,
@@ -105,23 +109,23 @@ async def evaluate_response(
 ) -> EvaluationResponse:
     """
     Evaluate a RAG response using RAGAS metrics.
-    
+
     Computes:
     - Faithfulness: How factually accurate is the response
     - Answer Relevancy: How relevant is the answer
     - Context Precision: How precise is the context
     - Context Recall: How complete is the context
-    
+
     Args:
         request: Evaluation request with query, response, and contexts
         evaluation_service: Evaluation service
         db: Database session
-        
+
     Returns:
         EvaluationResponse: Evaluation results with RAGAS metrics
     """
     logger.info(f"Evaluating response for query: {request.query[:50]}...")
-    
+
     try:
         result = await evaluation_service.evaluate_response(
             query=request.query,
@@ -129,11 +133,11 @@ async def evaluate_response(
             contexts=request.contexts,
             ground_truth=request.ground_truth,
         )
-        
+
         # Nothing was measured, so there is nothing to store
         if result.status == "unavailable":
             return result
-        
+
         # Store evaluation result
         db_evaluation = models.EvaluationResult(
             id=result.id,
@@ -148,9 +152,9 @@ async def evaluate_response(
         )
         db.add(db_evaluation)
         db.commit()
-        
+
         return result
-        
+
     except Exception as e:
         logger.error(f"Evaluation error: {e}")
         raise HTTPException(
@@ -167,12 +171,12 @@ async def list_evaluations(
 ) -> List[EvaluationResponse]:
     """
     List recent evaluation results.
-    
+
     Args:
         skip: Number of results to skip
         limit: Maximum results to return
         db: Database session
-        
+
     Returns:
         List[EvaluationResponse]: Evaluation results
     """
@@ -183,7 +187,7 @@ async def list_evaluations(
         .limit(limit)
         .all()
     )
-    
+
     return [
         EvaluationResponse(
             id=eval.id,
@@ -210,58 +214,61 @@ async def get_evaluation_summary(
 ) -> EvaluationSummary:
     """
     Get summary of evaluation metrics over a time period.
-    
+
     Args:
         days: Number of days to include
         db: Database session
-        
+
     Returns:
         EvaluationSummary: Aggregated metrics
     """
     start_date = datetime.utcnow() - timedelta(days=days)
-    
+
     evaluations = (
         db.query(models.EvaluationResult)
         .filter(models.EvaluationResult.created_at >= start_date)
         .all()
     )
-    
+
     if not evaluations:
         return EvaluationSummary(
             total_evaluations=0,
             period_start=start_date,
             period_end=datetime.utcnow(),
         )
-    
+
     # Calculate averages
-    faithfulness_scores = [e.faithfulness for e in evaluations if e.faithfulness is not None]
-    relevancy_scores = [e.answer_relevancy for e in evaluations if e.answer_relevancy is not None]
-    precision_scores = [e.context_precision for e in evaluations if e.context_precision is not None]
-    recall_scores = [e.context_recall for e in evaluations if e.context_recall is not None]
+    faithfulness_scores = [
+        e.faithfulness for e in evaluations if e.faithfulness is not None
+    ]
+    relevancy_scores = [
+        e.answer_relevancy for e in evaluations if e.answer_relevancy is not None
+    ]
+    precision_scores = [
+        e.context_precision for e in evaluations if e.context_precision is not None
+    ]
+    recall_scores = [
+        e.context_recall for e in evaluations if e.context_recall is not None
+    ]
     latencies = [e.latency_ms for e in evaluations if e.latency_ms]
-    
+
     return EvaluationSummary(
         total_evaluations=len(evaluations),
         average_faithfulness=(
             sum(faithfulness_scores) / len(faithfulness_scores)
-            if faithfulness_scores else None
+            if faithfulness_scores
+            else None
         ),
         average_answer_relevancy=(
-            sum(relevancy_scores) / len(relevancy_scores)
-            if relevancy_scores else None
+            sum(relevancy_scores) / len(relevancy_scores) if relevancy_scores else None
         ),
         average_context_precision=(
-            sum(precision_scores) / len(precision_scores)
-            if precision_scores else None
+            sum(precision_scores) / len(precision_scores) if precision_scores else None
         ),
         average_context_recall=(
-            sum(recall_scores) / len(recall_scores)
-            if recall_scores else None
+            sum(recall_scores) / len(recall_scores) if recall_scores else None
         ),
-        average_latency_ms=(
-            sum(latencies) / len(latencies)
-            if latencies else None
-        ),
+        average_latency_ms=(sum(latencies) / len(latencies) if latencies else None),
         period_start=start_date,
         period_end=datetime.utcnow(),
     )
@@ -274,16 +281,16 @@ async def get_performance_history(
 ) -> List[PerformanceMetrics]:
     """
     Get performance metrics history.
-    
+
     Args:
         hours: Number of hours of history
         db: Database session
-        
+
     Returns:
         List[PerformanceMetrics]: Hourly performance metrics
     """
     start_time = datetime.utcnow() - timedelta(hours=hours)
-    
+
     # Get messages grouped by hour
     messages = (
         db.query(models.ChatMessage)
@@ -291,7 +298,7 @@ async def get_performance_history(
         .filter(models.ChatMessage.role == "assistant")
         .all()
     )
-    
+
     # Group by hour
     hourly_metrics = {}
     for msg in messages:
@@ -302,21 +309,21 @@ async def get_performance_history(
                 "count": 0,
                 "errors": 0,
             }
-        
+
         hourly_metrics[hour_key]["count"] += 1
         if msg.metrics and "latency_ms" in msg.metrics:
             hourly_metrics[hour_key]["latencies"].append(msg.metrics["latency_ms"])
-    
+
     # Build response
     result = []
     for hour, data in sorted(hourly_metrics.items()):
         latencies = data["latencies"]
-        
+
         if latencies:
             sorted_latencies = sorted(latencies)
             p95_idx = int(len(sorted_latencies) * 0.95)
             p99_idx = int(len(sorted_latencies) * 0.99)
-            
+
             avg_latency = sum(latencies) / len(latencies)
             p95_latency = sorted_latencies[min(p95_idx, len(sorted_latencies) - 1)]
             p99_latency = sorted_latencies[min(p99_idx, len(sorted_latencies) - 1)]
@@ -324,17 +331,19 @@ async def get_performance_history(
             avg_latency = 0
             p95_latency = 0
             p99_latency = 0
-        
-        result.append(PerformanceMetrics(
-            timestamp=hour,
-            requests_per_minute=data["count"] / 60,
-            average_latency_ms=avg_latency,
-            p95_latency_ms=p95_latency,
-            p99_latency_ms=p99_latency,
-            error_rate=data["errors"] / data["count"] if data["count"] > 0 else 0,
-            cache_hit_rate=0,  # TODO: Implement cache tracking
-        ))
-    
+
+        result.append(
+            PerformanceMetrics(
+                timestamp=hour,
+                requests_per_minute=data["count"] / 60,
+                average_latency_ms=avg_latency,
+                p95_latency_ms=p95_latency,
+                p99_latency_ms=p99_latency,
+                error_rate=data["errors"] / data["count"] if data["count"] > 0 else 0,
+                cache_hit_rate=0,  # TODO: Implement cache tracking
+            )
+        )
+
     return result
 
 
@@ -346,29 +355,29 @@ async def get_metrics_dashboard(
 ) -> MetricsDashboard:
     """
     Get complete metrics dashboard data.
-    
+
     Combines system metrics, evaluation summary, and performance history.
-    
+
     Args:
         db: Database session
         vector_store: Vector store
         evaluation_service: Evaluation service
-        
+
     Returns:
         MetricsDashboard: Complete dashboard data
     """
     # Get system metrics
     system_metrics = await get_system_metrics(db, vector_store)
-    
+
     # Get evaluation summary
     evaluation_summary = await get_evaluation_summary(days=30, db=db)
-    
+
     # Get performance history
     performance_history = await get_performance_history(hours=24, db=db)
-    
+
     # Get recent evaluations
     recent_evaluations = await list_evaluations(skip=0, limit=10, db=db)
-    
+
     return MetricsDashboard(
         system_metrics=system_metrics,
         evaluation_summary=evaluation_summary,
@@ -383,10 +392,10 @@ async def get_rag_stats(
 ) -> dict:
     """
     Get RAG service statistics.
-    
+
     Args:
         rag_service: RAG service
-        
+
     Returns:
         dict: RAG service stats
     """
